@@ -1,6 +1,6 @@
 {
  "tiktok-fr-smoothie": {
-  "title": "Smoothie mangue passion parfait pour le petit déj",
+  "title": "Smoothie mangue passion",
   "ing": [
    {
     "q": "1",
@@ -116,8 +116,7 @@
   "steps": [
    "Couper le poulet en morceaux et émincer l'oignon finement.",
    "Faire revenir l'oignon et l'ail dans un peu d'huile pendant 5 minutes.",
-   "Ajouter le poulet, le curry, puis le lait de coco et laisser mijoter 20 minutes.",
-   "Abonnez-vous pour plus de recettes"
+   "Ajouter le poulet, le curry, puis le lait de coco et laisser mijoter 20 minutes."
   ],
   "found": true,
   "rest": "Aujourd'hui je vous montre mon poulet curry coco !"
@@ -230,7 +229,7 @@
   "rest": ""
  },
  "emojis-puces": {
-  "title": "SMOOTHIE BOWL FRAISE",
+  "title": "Smoothie bowl fraise",
   "ing": [
    {
     "q": "150 g",
@@ -306,7 +305,7 @@
   "rest": ""
  },
  "etapes-sur-une-ligne": {
-  "title": "Cookies express Ingrédients",
+  "title": "Cookies express",
   "ing": [
    {
     "q": "200 g",
@@ -386,7 +385,7 @@
   "rest": ""
  },
  "tiktok-oembed-titre-auteur": {
-  "title": "Recette de chef_maison",
+  "title": "Le meilleur banana bread",
   "ing": [
    {
     "q": "250 g",
@@ -427,7 +426,7 @@
   ],
   "steps": [],
   "found": true,
-  "rest": "Le meilleur banana bread"
+  "rest": ""
  },
  "instagram-en-cups-cloves": {
   "title": "Creamy garlic pasta",
@@ -440,7 +439,7 @@
    },
    {
     "q": "4 cloves",
-    "item": "garlic, minced",
+    "item": "garlic",
     "qn": "4",
     "u": "cloves"
    },
@@ -517,7 +516,7 @@
   "rest": ""
  },
  "titre-long-fourni": {
-  "title": "Recette importée",
+  "title": "Ce smoothie va changer votre vie",
   "ing": [
    {
     "q": "200 g",

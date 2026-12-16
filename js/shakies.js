@@ -13,7 +13,7 @@ const TX = {
   leger:  {label:"Léger",   icon:"💧", A:7,   d:2.4, lvl:80, prog:"BLEND"},
   cremeux:{label:"Crémeux", icon:"☁️", A:4,   d:4.5, lvl:74, prog:"BLEND"},
   epais:  {label:"Épais",   icon:"🥄", A:2,   d:9,   lvl:70, prog:"MAX BLEND"},
-  slushy: {label:"Slushy",  icon:"❄️", A:2.5, d:6,   lvl:72, prog:"MAX BLEND"},
+  slushy: {label:"Granité", icon:"❄️", A:2.5, d:6,   lvl:72, prog:"MAX BLEND"},
   glace:  {label:"Glacé",   icon:"🧊", A:5,   d:3.2, lvl:84, prog:"BLEND"},
 };
 

@@ -255,3 +255,11 @@ document.addEventListener("DOMContentLoaded", ()=>{
     if(typeof DATA!=="undefined") DATA.rescue(e); else app.textContent="L'app n'a pas pu démarrer : "+e.message;
   }
 });
+
+/* ---------- images introuvables (photo absente, hors-ligne) ----------
+   Un seul écouteur pour toute l'app (pas de onerror dans le HTML, ce qui permet une CSP stricte) :
+   l'image est retirée ; avec data-fallback="figure", la figure passe en mode « sans photo ». */
+document.addEventListener("error", e=>{
+  const img=e.target; if(!img || img.tagName!=="IMG") return;
+  if(img.dataset.fallback==="figure") img.closest("figure")?.classList.add("broken"); else img.remove();
+}, true);

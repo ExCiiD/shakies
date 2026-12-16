@@ -311,6 +311,15 @@ function baseServings(r){
   if(K.sweet){
     // desserts : masse totale / part. Gâteaux secs 100 g, tartes, flans et desserts aux fruits 150 g, crèmes 130 g, viennoiseries 90 g
     const n=r.n||"";
+    // crêpes, pancakes, gaufres déjà faits, comptés à la pièce : 2 par personne (Crêpes Suzette : 8 crêpes = 4)
+    const pcs=all.find(l=>/cr[eê]pes?|pancakes?|galettes?|gaufres?|blinis?/i.test(l.name) && l.p && l.p.u==="pc" && l.p.v>=2);
+    if(pcs) return {base:Math.round(clamp(pcs.p.v/2,1,12)), why:[{label:"crêpes ou galettes (2 par personne)", n:pcs.p.v/2}], src:"dessert"};
+    // riz, tapioca ou sagou crus d'un dessert sans beaucoup de liquide (mango sticky rice) : 60 g de riz par personne (pas la semoule des gâteaux)
+    const grain=all.filter(l=>/\briz\b|tapioca|sagou|\bsago\b/i.test(l.name) && !/farine|lait de riz|feuilles? de riz|vinaigre/i.test(l.name) && l.g).reduce((s,l)=>s+l.g,0);
+    const pearls=all.filter(l=>/tapioca|sagou|\bsago\b/i.test(l.name) && l.g).reduce((s,l)=>s+l.g,0), rice=grain-pearls, nG=rice/60+pearls/30;
+    const liquid=all.filter(l=>l.cat==="liquide" && l.g).reduce((s,l)=>s+l.g,0);
+    // seulement si le grain fait l'essentiel (riz gluant) ; un riz au lait (1 l de lait) garde l'estimation par la masse
+    if(grain>=80 && liquid<=2*grain) return {base:Math.round(clamp(nG,1,12)), why:[{label:"riz (60 g) ou perles de tapioca (30 g) crus par personne", g:grain, n:nG}], src:"dessert"};
     const part = /tarte|tatin|clafoutis|\bfar\b|flan|cheesecake|crumble|charlotte|tiramisu|trifle|pavlova|baklava|knafeh|galaktobour|bougatsa|tres leches|fraisier|entremets/i.test(n) ? 150
       : r.sub==="cremes" ? 130 : (r.grp==="boulangerie" || r.sub==="petitdej" || r.sub==="boulangerie") ? 90 : 100;
     return {base:Math.round(clamp(cooked/part || 4,1,12)), why:[{label:"masse du dessert (fruits cuits réduits ; "+part+" g la part)", g:cooked, ref:part, n:cooked/part}], src:"dessert"};

@@ -45,7 +45,9 @@ if(beforeSrc){
     if(!MOELLEUX.includes(b.id)) check(a.veg===b.veg && a.vegan===b.vegan, `${b.id} : régime changé`);
     else check(!b.veg && a.veg, `${b.id} : « moelleux » végétarien`);
     // le moteur de quantités donne la même base qu'avant (les nouveaux groupes sont traduits en sucré / accompagnement)
-    const qa=after.QTY.analyze(a).base, qb=bctx.QTY.analyze(b).base; if(qa!==qb){ baseDiff++; check(false, `${b.id} : base ${qb} → ${qa} personnes`); }
+    // exceptions voulues (review, passe 2) : crêpes déjà faites comptées 2 par personne, riz gluant à 60 g par personne
+    const BASE_FIX={"fra-des-suzette-106":4, "asi-des-mango-02":4};
+    const qa=after.QTY.analyze(a).base, qb=BASE_FIX[b.id] ?? bctx.QTY.analyze(b).base; if(qa!==qb){ baseDiff++; check(false, `${b.id} : base ${qb} → ${qa} personnes`); }
     if(pool(b)) check(pool(a), `${b.id} sort du tirage au hasard de la Semaine (${b.grp} → ${a.grp})`);
     if(a.grp!==b.grp){
       moved++;

@@ -105,7 +105,7 @@ const CK_CUISINES = {
   "Méditerranéen":{icon:"🫒",c:["#e9f0d2","#3f7cac"]}, "Américain":{icon:"🍔",c:["#ffe3e3","#1c4e9e"]},
   "Créole":{icon:"🌴",c:["#fff0c2","#e8590c"]}, "Autre":{icon:"🌍",c:["#efe6dc","#8a5a3c"]},
 };
-const CK_DIFF = {"Rapide/Facile":{icon:"⚡",label:"Rapide"}, "Typique/Traditionnel":{icon:"🏡",label:"Typique"}, "Exceptionnel/Fête":{icon:"🎉",label:"Élaboré"}};
+const CK_DIFF = {"Rapide/Facile":{icon:"⚡",label:"Rapide"}, "Typique/Traditionnel":{icon:"🏡",label:"Classique"}, "Exceptionnel/Fête":{icon:"🎉",label:"Élaboré"}};
 const CK_COOK = {"Four":"🔥","Poêle & gril":"🍳","Wok":"🥘","Casserole":"🫕","Mijoté":"🍲","Vapeur":"♨️","Friture":"🍟","Sans cuisson":"❄️","Mixeur":"🌀","Autre":"🍽️"};
 
 // Emoji et couleur de nourriture déduits du nom de la recette
@@ -183,7 +183,7 @@ function ckData(){
 }
 const ckGet = id => ckData().find(r=>r.id===id);
 const isCK = id => !!id && !R.some(r=>r.id===id) && !!ckGet(id);
-const ckTime = m => m>=60 ? `${Math.floor(m/60)} h${m%60?String(m%60).padStart(2,"0"):""}` : `${m} min`;
+const ckTime = m => m>=60 ? `${Math.floor(m/60)} h${m%60?" "+String(m%60).padStart(2,"0"):""}` : `${m} min`;
 const ckShort = n => n.replace(/\s*\(.*?\)\s*/g," ").replace(/^[^:]{2,20} : /,"").trim();
 const ckSub = n => (n.match(/\(([^)]*)\)/)||[])[1]||"";
 const ckGrad = r => `linear-gradient(160deg, ${r.c[0]}, ${r.c[1]})`;
@@ -287,7 +287,7 @@ function ckPickRandom(){
 // copie intégrée à l'APK (file://) : les photos ne sont pas embarquées, on les prend en ligne
 const PHOTO_BASE = location.protocol==="file:" ? "https://exciid.github.io/shakies/" : "";
 const ckPhoto = (r, w=500) => { if(r.photo) return r.photo; const p=(window.CKP||{})[r.id]; return !p ? null : p.s ? PHOTO_BASE+(w<=160 ? p.s.replace(/^photos\//,"photos/s/").replace(/\.\w+$/,".jpg") : p.s) : p.i.split("?")[0].replace(/\/\d+px-/, `/${w}px-`); };
-const ckImg = (r, w) => { const u=ckPhoto(r,w); return u ? `<img class="ph" src="${u}" loading="lazy" alt="" onerror="this.remove()">` : ""; };
+const ckImg = (r, w) => { const u=ckPhoto(r,w); return u ? `<img class="ph" src="${u}" loading="lazy" alt="">` : ""; };
 function ckCredit(r){
   if(r.photo) return "📷 Ta photo";
   const p=(window.CKP||{})[r.id]; if(!p) return "";

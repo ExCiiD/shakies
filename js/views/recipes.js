@@ -1,250 +1,619 @@
 /* ============================================================
-   Vues Recettes (liste + filtres), Fiche (detail) et Carnet (favoris + mes recettes).
+   Vues Recettes (liste + filtres), Fiche (detail), Carnet (favoris + mes recettes),
+   mode cuisine plein écran et minuteurs.
    Styles : css/recipes.css.
+   Tout ce qui est propre à ce fichier vit dans l'objet RV (pas de nouveau nom global à part
+   card(), ckCard() et RV). Les actions nouvelles commencent par « rc ».
    ============================================================ */
-const favMark = id => favs.has(id) ? icon("heart",{size:14,fill:true,cls:"fav-mark",label:"Favori"}) : "";
+const RV = {
+  CHUNK: 60,           // cartes affichées d'un coup (puis « voir plus » automatique)
+  checks: {},          // cases cochées par recette : {id: Set("i:0","s:2")} (partagées fiche ↔ mode cuisine)
+  hay: new WeakMap(),  // texte de recherche (sans accents) par recette
+};
+RV.norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+RV.isChef = () => state.univers==="chef";
+RV.cap = s => s ? s[0].toUpperCase()+s.slice(1) : s;
+RV.ckName = r => r.n.replace(/\s*\(.*\)/,"");
+// photo « plat proche » (g:1) : on préfère l'assiette illustrée, comme à l'accueil
+RV.near = r => !r.photo && (window.CKP||{})[r.id]?.g===1;
 
 /* ---------- cartes ---------- */
-function card(r){
-  return `<button class="card" data-act="open" data-id="${r.id}">
-    <div class="sw" style="background:${grad(r)}">${r.emoji}</div>
-    <h3>${favMark(r.id)}${r.custom?icon("star",{size:14,cls:"fav-mark",label:"Ma recette"}):""}${esc(r.nom)}</h3>
-    <div class="d">${esc(r.desc)}</div>
-  </button>`;
-}
-function ckCard(r){
-  return `<button class="card" data-act="open" data-id="${r.id}">
-    <div class="sw" style="background:${ckGrad(r)}">${ckImg(r,330)}${r.emoji}</div>
-    <h3>${favMark(r.id)}${esc(r.n.replace(/\s*\(.*\)/,""))}</h3>
-    <div class="d">${ckTime(r.t)} · ${(CK_DIFF[r.di]||{}).label||""}${r.op?" · One pot":""}</div>
-  </button>`;
-}
-const searchBox = ph => `<label class="search">${icon("search",{size:18})}<input type="search" data-input="search" placeholder="${esc(ph)}" value="${esc(state.q)}" aria-label="Rechercher"></label>`;
-const frow = (label, inner) => `<div class="frow"><div class="flabel">${label}</div>${UI.scrollRow(inner)}</div>`;
+RV.favBtn = id => {
+  const on=favs.has(id);
+  return `<button class="rc-fav${on?" on":""}" data-act="rcFav" data-id="${id}" aria-pressed="${on}" aria-label="${on?"Retirer du carnet":"Ajouter au carnet"}">${icon("heart",{size:18,fill:on})}</button>`;
+};
+RV.card = r => {
+  const ck = !!r.n, name = ck ? RV.ckName(r) : r.nom;
+  const meta = ck
+    ? `${esc(r.cu)} · ${ckTime(r.t)}`
+    : `${r.custom?"Ma recette · ":""}${TX[r.t]?.label||""} · ${BASE_SHORT[baseOf(r)]||""}`;
+  return `<div class="rc-card">
+    <button class="rc-card-hit" data-act="open" data-id="${r.id}">
+      <span class="rc-thumb" style="background:${ck?ckGrad(r):grad(r)}"><span class="rc-emo" aria-hidden="true">${r.emoji}</span>${ck&&!RV.near(r)?ckImg(r,330):""}</span>
+      <span class="rc-name">${esc(name)}</span>
+      <span class="rc-meta">${ck&&r.custom?"Ma recette · ":""}${meta}</span>
+    </button>${RV.favBtn(r.id)}</div>`;
+};
+// noms gardés pour les autres vues
+const card = r => RV.card(r), ckCard = r => RV.card(r);
 
-/* ---------- Recettes : Shakies ---------- */
-function viewList(){
-  if(TX[state.filter]){ state.texture=state.filter; state.filter="tous"; }
-  state.texture = state.texture || "tous";
-  const tastes = ["tous",...(R.some(r=>r.custom)?["perso"]:[]),...new Set(R.flatMap(r=>r.tags))];
-  const lbl = f => f==="tous" ? "Tous" : f==="perso" ? "Mes recettes" : f[0].toUpperCase()+f.slice(1);
-  let list = R;
-  if(state.texture!=="tous") list = list.filter(r=>r.t===state.texture);
-  if(state.filter==="perso") list = list.filter(r=>r.custom);
-  else if(state.filter!=="tous") list = list.filter(r=>r.tags.includes(state.filter));
-  const q = state.q.trim().toLowerCase();
-  if(q) list = list.filter(r => (r.nom+" "+r.desc+" "+r.ing.map(i=>i[2]).join(" ")).toLowerCase().includes(q));
-  const usedBases = Object.keys(BASES).filter(b=>R.some(r=>baseOf(r)===b));
-  if(state.base!=="toutes") list = list.filter(r=>baseOf(r)===state.base);
-  return `
-  ${UI.largeTitle("Recettes",{sub:plural(list.length,"shakie")})}
-  ${searchBox("Un fruit, un nom… (ex : mangue)")}
-  <div class="fpanel">
-    ${frow("Base", ["toutes",...usedBases].map(b=>UI.chip(b==="toutes"?"Toutes":BASE_SHORT[b],{on:state.base===b,act:"base",id:b})).join(""))}
-    ${state.base==="vegetal"?`<p class="fnote">N'importe quel lait végétal marche : amande, avoine, soja, riz, noisette…</p>`:""}
-    ${frow("Consistance", ["tous",...Object.keys(TX)].map(t=>UI.chip(t==="tous"?"Toutes":TX[t].label,{on:state.texture===t,act:"tex",id:t})).join(""))}
-    ${frow("Goût", tastes.map(t=>UI.chip(lbl(t),{on:state.filter===t,act:"tag",id:t})).join(""))}
-  </div>
-  ${list.length ? `<div class="grid">${list.map(card).join("")}</div>` : UI.empty({icon:"search",title:"Aucun shakie ne correspond",text:"Essaie un autre mot ou retire un filtre."})}`;
-}
-
-/* ---------- Recettes : Chef's Kiss ---------- */
-function ckList(){
+/* ---------- filtres ----------
+   Shakies : state.base, state.texture, state.filter (goût ou « perso »).
+   Plats : state.ckf = {grp, sub, reg, cu, di, m}. */
+RV.filterDefs = () => {
+  if(!RV.isChef()){
+    if(TX[state.filter]){ state.texture=state.filter; state.filter="tous"; }
+    state.texture = state.texture || "tous"; state.base = state.base || "toutes"; state.filter = state.filter || "tous";
+    const bases = Object.keys(BASES).filter(b=>R.some(r=>baseOf(r)===b));
+    const tags = [...new Set(R.flatMap(r=>r.tags))].filter(t=>t!=="perso");
+    return [
+      {key:"base", label:"Base", def:"toutes", val:state.base, set:v=>state.base=v,
+        opts:[["toutes","Toutes"],...bases.map(b=>[b,BASE_SHORT[b]])],
+        note: state.base==="vegetal" ? "N'importe quel lait végétal marche : amande, avoine, soja, riz, noisette…" : ""},
+      {key:"texture", label:"Consistance", def:"tous", val:state.texture, set:v=>state.texture=v,
+        opts:[["tous","Toutes"],...Object.entries(TX).map(([k,t])=>[k,t.label])]},
+      {key:"filter", label:"Goût", def:"tous", val:state.filter, set:v=>state.filter=v,
+        opts:[["tous","Tous"],...(R.some(r=>r.custom)?[["perso","Mes recettes"]]:[]),...tags.map(t=>[t,RV.cap(t)])]},
+    ];
+  }
   const D=ckData(), f=state.ckf||(state.ckf={});
   f.grp=f.grp||"tous"; f.sub=f.sub||"tous"; f.reg=f.reg||"tous"; f.cu=f.cu||"toutes"; f.di=f.di||"toutes"; f.m=f.m||"toutes";
-  let list = D;
-  if(f.grp!=="tous") list=list.filter(r=>r.grp===f.grp);
-  if(f.grp!=="tous" && f.sub!=="tous") list=list.filter(r=>r.sub===f.sub);
-  if(f.reg==="veg") list=list.filter(r=>r.veg); else if(f.reg==="vegan") list=list.filter(r=>r.vegan);
-  if(f.cu!=="toutes") list=list.filter(r=>r.cu===f.cu);
-  if(f.di!=="toutes") list=list.filter(r=>r.di===f.di);
-  if(f.m==="onepot") list=list.filter(r=>r.op); else if(f.m!=="toutes") list=list.filter(r=>r.m===f.m);
-  const q=state.q.trim().toLowerCase();
-  if(q) list=list.filter(r=>(r.n+" "+r.cu+" "+r.ingTxt).toLowerCase().includes(q));
-  const lim=state.ckLimit||60, shown=list.slice(0,lim);
-  const chip=(k,v,label)=>UI.chip(label,{on:f[k]===v,act:"ckf",id:k+":"+v});
-  const cuisines=Object.keys(CK_CUISINES).filter(c=>D.some(r=>r.cu===c));
-  return `
-  ${UI.largeTitle("Recettes",{sub:plural(list.length,"recette")})}
-  ${searchBox("Un plat, un ingrédient… (ex : poulet, coco)")}
-  <div class="fpanel">
-    ${frow("Type", chip("grp","tous","Tous")+Object.entries(CK_GROUPS).map(([k,g])=>chip("grp",k,g[0])).join(""))}
-    ${f.grp!=="tous"?frow(CK_GROUPS[f.grp][0], chip("sub","tous","Tous")+CK_GROUPS[f.grp][3].filter(s=>D.some(r=>r.grp===f.grp&&r.sub===s[0])).map(s=>chip("sub",s[0],s[1])).join("")):""}
-    ${frow("Régime", chip("reg","tous","Tout")+chip("reg","veg","Végétarien")+chip("reg","vegan","Vegan"))}
-    ${frow("Cuisine", chip("cu","toutes","Toutes")+cuisines.map(c=>chip("cu",c,c)).join(""))}
-    ${frow("Difficulté", chip("di","toutes","Toutes")+Object.entries(CK_DIFF).map(([k,v])=>chip("di",k,v.label)).join(""))}
-    ${frow("Cuisson", chip("m","toutes","Toutes")+chip("m","onepot","One pot")+Object.keys(CK_COOK).filter(k=>D.some(r=>r.m===k)).map(k=>chip("m",k,k)).join(""))}
+  const S=(k,v)=>{ f[k]=v; if(k==="grp") f.sub="tous"; };
+  const defs=[{key:"grp", label:"Type", def:"tous", val:f.grp, set:v=>S("grp",v), opts:[["tous","Tous"],...Object.entries(CK_GROUPS).map(([k,g])=>[k,g[0]])]}];
+  if(f.grp!=="tous") defs.push({key:"sub", label:CK_GROUPS[f.grp][0], def:"tous", val:f.sub, set:v=>S("sub",v),
+    opts:[["tous","Tous"],...CK_GROUPS[f.grp][3].filter(s=>D.some(r=>r.grp===f.grp&&r.sub===s[0])).map(s=>[s[0],s[1]])]});
+  defs.push(
+    {key:"reg", label:"Régime", def:"tous", val:f.reg, set:v=>S("reg",v), opts:[["tous","Tout"],["veg","Végétarien"],["vegan","Vegan"]]},
+    {key:"cu", label:"Cuisine", def:"toutes", val:f.cu, set:v=>S("cu",v), opts:[["toutes","Toutes"],...Object.keys(CK_CUISINES).filter(c=>D.some(r=>r.cu===c)).map(c=>[c,c])]},
+    {key:"di", label:"Difficulté", def:"toutes", val:f.di, set:v=>S("di",v), opts:[["toutes","Toutes"],...Object.entries(CK_DIFF).map(([k,v])=>[k,v.label])]},
+    {key:"m", label:"Cuisson", def:"toutes", val:f.m, set:v=>S("m",v), opts:[["toutes","Toutes"],["onepot","One pot"],...Object.keys(CK_COOK).filter(k=>D.some(r=>r.m===k)).map(k=>[k,k])]},
+  );
+  return defs;
+};
+RV.activeDefs = () => RV.filterDefs().filter(d=>d.val!==d.def);
+RV.haystack = r => {
+  let h=RV.hay.get(r);
+  if(!h){ h=RV.norm(r.n ? `${r.n} ${r.cu} ${r.ingTxt}` : `${r.nom} ${r.desc} ${r.tags.join(" ")} ${r.ing.map(i=>i[2]).join(" ")}`); RV.hay.set(r,h); }
+  return h;
+};
+RV.results = () => {
+  RV.filterDefs(); // normalise l'état
+  let list;
+  if(!RV.isChef()){
+    list=R;
+    if(state.texture!=="tous") list=list.filter(r=>r.t===state.texture);
+    if(state.filter==="perso") list=list.filter(r=>r.custom);
+    else if(state.filter!=="tous") list=list.filter(r=>r.tags.includes(state.filter));
+    if(state.base!=="toutes") list=list.filter(r=>baseOf(r)===state.base);
+  } else {
+    const f=state.ckf; list=ckData();
+    if(f.grp!=="tous") list=list.filter(r=>r.grp===f.grp);
+    if(f.grp!=="tous" && f.sub!=="tous") list=list.filter(r=>r.sub===f.sub);
+    if(f.reg==="veg") list=list.filter(r=>r.veg); else if(f.reg==="vegan") list=list.filter(r=>r.vegan);
+    if(f.cu!=="toutes") list=list.filter(r=>r.cu===f.cu);
+    if(f.di!=="toutes") list=list.filter(r=>r.di===f.di);
+    if(f.m==="onepot") list=list.filter(r=>r.op); else if(f.m!=="toutes") list=list.filter(r=>r.m===f.m);
+  }
+  const words=RV.norm(state.q).trim().split(/\s+/).filter(Boolean);
+  if(words.length) list=list.filter(r=>{ const h=RV.haystack(r); return words.every(w=>h.includes(w)); });
+  return list;
+};
+// nombre de cartes affichées : retenu tant que la recherche et les filtres ne changent pas (retour à la position)
+RV.sig = () => JSON.stringify([state.univers, state.q.trim(), state.base, state.texture, state.filter, state.ckf]);
+RV.limit = () => state.rcLim && state.rcLim.sig===RV.sig() ? state.rcLim.n : RV.CHUNK;
+RV.setLimit = n => { state.rcLim={sig:RV.sig(), n}; };
+
+/* ---------- Recettes : liste ---------- */
+RV.noun = n => RV.isChef() ? plural(n,"recette") : plural(n,"shakie");
+RV.filterBar = () => {
+  const act=RV.activeDefs();
+  const chips=act.map(d=>{ const o=d.opts.find(o=>o[0]===d.val); return `<button class="rc-active" data-act="rcClear" data-id="${d.key}" aria-label="Retirer le filtre ${esc(o?o[1]:d.val)}"><span>${esc(o?o[1]:d.val)}</span>${icon("close",{size:14,stroke:2.2})}</button>`; }).join("");
+  return `<button class="rc-fbtn${act.length?" on":""}" data-act="rcFilters" aria-haspopup="dialog">${icon("sliders",{size:18})}<span>Filtres</span>${act.length?`<i class="rc-fcount">${act.length}</i>`:""}</button>${chips}`;
+};
+RV.resultsHTML = list => {
+  RV._list=list;
+  if(!list.length){
+    const hasF=RV.activeDefs().length;
+    return UI.empty({icon:"search", title:RV.isChef()?"Aucune recette ne correspond":"Aucun shakie ne correspond",
+      text: state.q.trim() ? `Rien pour « ${esc(state.q.trim())} »${hasF?" avec ces filtres":""}. Essaie un autre mot.` : "Retire un filtre pour voir plus de recettes.",
+      action: hasF ? UI.button("Retirer les filtres",{act:"rcClearAll",variant:"secondary"}) : ""});
+  }
+  const n=RV.limit();
+  return `<div class="rc-grid" id="rcGrid">${list.slice(0,n).map(RV.card).join("")}</div>`
+    + (list.length>n ? `<div class="rc-more" id="rcMore">${UI.button(`Voir plus (${list.length-n})`,{act:"rcMore",variant:"secondary"})}</div>` : "");
+};
+RV.viewList = () => {
+  const list=RV.results(), chef=RV.isChef();
+  return `${UI.largeTitle("Recettes",{sub:`<span id="rcCount">${RV.noun(list.length)}</span>`})}
+  <div class="rc-tools">
+    <label class="search rc-search">${icon("search",{size:18})}<input type="search" data-input="rcSearch" enterkeyhint="search" autocomplete="off"
+      placeholder="${chef?"Un plat, un ingrédient…":"Un fruit, un nom…"}" value="${esc(state.q)}" aria-label="Rechercher une recette">
+      <button class="rc-search-x" data-act="rcSearchClear" aria-label="Effacer la recherche" tabindex="-1">${icon("close",{size:16,stroke:2.2})}</button></label>
+    <div class="rc-frow" id="rcFilterBar">${RV.filterBar()}</div>
   </div>
-  ${shown.length ? `<div class="grid">${shown.map(ckCard).join("")}</div>` : UI.empty({icon:"search",title:"Aucune recette ne correspond",text:"Essaie un autre mot ou retire un filtre."})}
-  ${list.length>lim?UI.button(`Voir plus (${list.length-lim} restantes)`,{act:"ckMore",variant:"secondary",full:true,cls:"more-btn"}):""}`;
-}
+  <div id="rcResults">${RV.resultsHTML(list)}</div>`;
+};
+// à la frappe ou au changement de filtre : on ne redessine que la grille (pas toute l'app)
+RV.refreshResults = () => {
+  const box=$("#rcResults"); if(!box) return;
+  const list=RV.results();
+  box.innerHTML=RV.resultsHTML(list);
+  const c=$("#rcCount"); if(c) c.textContent=RV.noun(list.length);
+  const fb=$("#rcFilterBar"); if(fb) fb.innerHTML=RV.filterBar();
+  RV.watchMore();
+};
+RV.loadMore = () => {
+  const grid=$("#rcGrid"), more=$("#rcMore"), list=RV._list||[]; if(!grid) return;
+  const n=RV.limit(), next=Math.min(list.length, n+RV.CHUNK);
+  grid.insertAdjacentHTML("beforeend", list.slice(n,next).map(RV.card).join(""));
+  RV.setLimit(next);
+  if(next>=list.length) more?.remove();
+  else more.querySelector("span").textContent=`Voir plus (${list.length-next})`;
+};
+// « voir plus » automatique quand on approche du bas
+RV.watchMore = () => {
+  RV._io && RV._io.disconnect();
+  const m=$("#rcMore"); if(!m || !("IntersectionObserver" in window)) return;
+  RV._io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) RV.loadMore(); }, {rootMargin:"0px 0px 600px 0px"});
+  RV._io.observe(m);
+};
 
 defineView("recipes", {
   tab:"recipes", univ:true, title:"Recettes", largeTitle:true, version:true,
   top: () => UI.iconButton("plus","Ajouter une recette",{act:"addMenu"}),
-  render: () => state.univers==="chef" ? ckList() : viewList(),
+  render: () => RV.viewList(),
+  mount: () => RV.watchMore(),
 });
 
+/* ---------- feuille des filtres ---------- */
+RV.sheetHTML = () => {
+  const defs=RV.filterDefs(), n=RV.results().length, act=defs.filter(d=>d.val!==d.def).length;
+  return defs.map(d=>`<section class="rc-fgroup"><h3>${d.label}</h3><div class="chips wrap">${
+      d.opts.map(([v,l])=>UI.chip(esc(l),{on:d.val===v,act:"rcSet",id:d.key+":"+v})).join("")}</div>${d.note?`<p class="rc-fnote">${d.note}</p>`:""}</section>`).join("")
+    + `<div class="rc-fsheet-bar">${UI.button("Tout effacer",{act:"rcClearAll",variant:"ghost",attrs:act?"":"disabled"})}${UI.button(n?`Voir ${RV.noun(n)}`:"Aucun résultat",{act:"sheetClose",variant:"primary"})}</div>`;
+};
+RV.refreshSheet = () => {
+  const body=document.querySelector(".rc-fsheet .sheet-body"); if(!body) return;
+  const sh=body.closest(".sheet"), y=sh.scrollTop; body.innerHTML=RV.sheetHTML(); sh.scrollTop=y;
+};
+RV.applyFilters = () => { RV.refreshResults(); RV.refreshSheet(); };
+
 /* ---------- Fiche recette ---------- */
-// barre d'actions : ajouter à la semaine (shakie : plusieurs fois possible ; plat : une fois)
-function weekBar(id){
-  const n=Week.count(id), sh=Week.isShakie(id);
-  if(!n) return UI.actionBar(UI.button("Ajouter à ma semaine",{act:"weekAdd",id,icon:"calendar",full:true}));
-  if(sh) return UI.actionBar(`<div class="stepper" role="group" aria-label="Dans ma semaine">
-      ${UI.iconButton("minus","Retirer une fois",{act:"weekRemove",id})}
-      <span class="stepper-val">Dans ma semaine <b>× ${n}</b></span>
-      ${UI.iconButton("plus","Ajouter encore",{act:"weekAdd",id})}</div>`);
-  return UI.actionBar(UI.button("Dans ma semaine",{act:"weekRemove",id,icon:"check",variant:"secondary",full:true}));
-}
-const srcLink = r => r.src ? `<a class="btn btn-secondary btn-sm" href="${esc(r.src)}" target="_blank" rel="noopener">${icon("external",{size:18})}<span>Vidéo source</span></a>` : "";
+RV.checked = (id, k) => !!RV.checks[id]?.has(k);
+RV.toggleCheck = (id, k) => { const s=RV.checks[id]||(RV.checks[id]=new Set()); s.has(k)?s.delete(k):s.add(k); return s.has(k); };
+RV.ckRow = (id, k, title, o={}) => UI.checkRow({title, act:"rcCheck", id:id+"|"+k, checked:RV.checked(id,k), ...o});
 
-function viewDetail(id){
-  const r = R.find(x=>x.id===id);
-  const mult = state.size, T = TX[r.t];
-  const sorted = [...r.ing].sort((a,b)=>a[3]-b[3]);
-  const prog = mult===1 ? T.prog : "BLEND";
-  const ings = mult===1 ? sorted : [...sorted].sort((a,b)=>(a[3]===3?0:1)-(b[3]===3?0:1));
-  return `
-  <section class="dhero" style="--halo:${halo(r)}">
-    <div class="cupwrap">${cupSVG(r)}</div>
-    <div class="dhero-txt">
-      <h1 class="recipe-title">${esc(r.nom)}</h1>
-      <p>${esc(r.desc)}</p>
-      <div class="badges">${UI.pill(T.label)}${UI.pill(BASES[baseOf(r)].label)}</div>
-    </div>
+// durées dans un texte (« 10 min », « 20 à 25 min », « 1 h 30 », « 45 s ») → minuteurs
+RV.DUR_RE = /(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*(\d+(?:[.,]\d+)?))?\s*(minutes?|mins?|heures?|h(?:\s*(\d{2}))?|secondes?|sec|s)(?![a-zà-ÿ])/gi;
+RV.durations = text => {
+  const out=[]; let m; RV.DUR_RE.lastIndex=0;
+  while((m=RV.DUR_RE.exec(text))){
+    const u=m[3].toLowerCase(), a=parseFloat(m[1].replace(",",".")), b=m[2]?parseFloat(m[2].replace(",",".")):a;
+    const k = /^h/.test(u) ? 3600 : /^s/.test(u) ? 1 : 60;
+    let sec=Math.round(Math.max(a,b)*k) + (m[4]?+m[4]*60:0);
+    if(u==="s" && a>300) continue;               // « 600 s » improbable : ce n'est pas une durée
+    if(sec<5 || sec>4*3600) continue;            // marinades d'une nuit, etc. : pas de minuteur
+    out.push({i:m.index, end:m.index+m[0].length, txt:m[0], sec});
+  }
+  return out;
+};
+// texte d'étape avec durées touchables
+RV.stepHTML = (text, label) => {
+  const ds=RV.durations(text); let h="", p=0;
+  for(const d of ds){ h+=esc(text.slice(p,d.i))+`<button class="rc-dur" data-act="rcTimer" data-id="${d.sec}" data-label="${esc(label)}" aria-label="Lancer un minuteur de ${esc(d.txt)}">${icon("timer",{size:15})}${esc(d.txt)}</button>`; p=d.end; }
+  return h+esc(text.slice(p));
+};
+
+RV.facts = items => `<div class="rc-facts">${items.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
+
+/* Shakie */
+RV.shOrder = (r, mult) => {
+  const ix=r.ing.map((x,k)=>({x,k})).sort((a,b)=>a.x[3]-b.x[3]);
+  return mult===1 ? ix : [...ix].sort((a,b)=>(a.x[3]===3?0:1)-(b.x[3]===3?0:1));
+};
+RV.shProg = (r, mult) => mult===1 ? TX[r.t].prog : "BLEND";
+RV.shBody = r => {
+  const mult=state.size, prog=RV.shProg(r,mult), T=TX[r.t];
+  const ings=RV.shOrder(r,mult);
+  return `${RV.facts([["Texture",T.label],["Base",esc(BASE_SHORT[baseOf(r)]||"")],["Blender",prog],["Durée",`≈ ${prog==="MAX BLEND"?60:45} s`]])}
+  <div class="rc-cols">
+  <section class="rc-sec" aria-labelledby="rcIngH">
+    <div class="rc-sec-head"><h2 class="rc-h" id="rcIngH">Ingrédients</h2><span class="rc-h-note">${r.ing.length}</span></div>
+    ${UI.segmented([["1","Gobelet 700 ml"],["2.5","Bol 2,1 L"]], mult===1?"1":"2.5", "rcSize", {cls:"rc-size", label:"Contenant"})}
+    <p class="rc-hint">${mult===1?"Dans l'ordre où les mettre dans le gobelet.":"Pour le bol (≈ 3 personnes) : les liquides d'abord."}</p>
+    <ul class="ing rc-list">${ings.map(({x,k})=>RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],mult)}</span> ${esc(x[2])}`,{trail:`<span class="rc-layer">${L[x[3]]}</span>`})).join("")}</ul>
   </section>
-  <div class="dtools">
-    ${UI.button("Modifier",{act:"edit",id:r.id,variant:"secondary",size:"sm",icon:"edit"})}
-    ${r.custom?UI.button("Supprimer",{act:"del",id:r.id,variant:"secondary",size:"sm",icon:"trash",cls:"btn-danger-text"}):""}
-    ${r.edited?UI.button("Recette d'origine",{act:"revert",id:r.id,variant:"secondary",size:"sm",icon:"undo"}):""}
-    ${srcLink(r)}
-  </div>
-  <div class="panel">
-    <h3>Ingrédients</h3>
-    ${UI.segmented([["1","Gobelet 700 ml"],["2.5","Bol 2,1 L (≈ 3 pers.)"]], mult===1?"1":"2.5", "size")}
-    <p class="muted small">${mult===1?"Dans l'ordre où les mettre":"Pour le bol : liquides d'abord"}. Touche pour cocher.</p>
-    <ul class="ing">${ings.map(i=>UI.checkRow({title:`<span class="q">${qty(i[0],i[1],mult)}</span> ${esc(i[2])}`, trail:`<span class="layer">${L[i[3]]}</span>`})).join("")}</ul>
-  </div>
-  <div class="panel">
-    <h3>Préparation</h3>
-    <div class="prep">
-      <div>Contenant<b>${mult===1?"Gobelet":"Bol 2,1 L"}</b></div>
-      <div>Programme<b>${prog}</b></div>
-      <div>Durée<b>≈ ${prog==="MAX BLEND"?"60":"45"} s</b></div>
-    </div>
-    <ol class="steps">
-      ${mult===1 ? `
-      <li>Remplis le gobelet <b>dans l'ordre de la liste</b> : frais, feuilles, liquides, extras, glacé.</li>
-      <li>Ne dépasse pas la ligne <b>MAX</b> du gobelet.</li>
-      <li>Visse la lame, retourne le gobelet et clipse-le sur la base.</li>
-      <li>Lance <b>${prog}</b> : le programme Auto-iQ s'arrête tout seul.</li>
-      <li>${r.t==="epais"?"Trop épais ? Ajoute 2 ou 3 c. à s. de liquide et relance quelques <b>PULSE</b>.":r.t==="slushy"?"Pour plus de cristaux, arrête plus tôt et termine en <b>PULSE</b>.":"Trop épais ? Un trait de liquide et quelques <b>PULSE</b>."}</li>` : `
-      <li>Mets d'abord les <b>liquides</b> dans le bol, puis le frais et les feuilles, et la glace ou les surgelés en dernier.</li>
-      <li>Installe la lame, ferme et verrouille le couvercle.</li>
-      <li>Lance <b>BLEND</b> ; termine avec 2 ou 3 <b>PULSE</b> s'il reste des morceaux.</li>
-      <li>Respecte la ligne <b>MAX</b> du bol.</li>`}
-      <li>Sers tout de suite, bien frais.</li>
-    </ol>
+  <section class="rc-sec" aria-labelledby="rcStepH">
+    <div class="rc-sec-head"><h2 class="rc-h" id="rcStepH">Préparation</h2></div>
+    <ol class="rc-steps">${RV.shSteps(r,mult).map(s=>`<li>${s}</li>`).join("")}</ol>
     <div class="tip">${icon("sparkles",{size:18})}<span>${esc(r.tip)}</span></div>
-  </div>
-  ${weekBar(r.id)}`;
-}
-
-function ckDetail(id){
-  const r=ckGet(id), photo=ckPhoto(r,960), si=ckSubInfo(r);
-  return `
-  ${photo?`<figure class="ckphoto"><img src="${photo}" alt="${esc(ckShort(r.n))}" onerror="this.parentNode.remove()"><figcaption>${ckCredit(r)}</figcaption></figure>`:""}
-  <section class="dhero" style="--halo:${halo(r)}">
-    ${photo?"":`<div class="cupwrap platewrap">${plateSVG(r)}</div>`}
-    <div class="dhero-txt">
-      <h1 class="recipe-title">${esc(r.n)}</h1>
-      <p>${CK_GROUPS[r.grp][2]} · ${si[1]}${r.vegan?" · Vegan":r.veg?" · Végétarien":""}</p>
-      <div class="badges">${ckBadges(r)}</div>
-    </div>
   </section>
-  <div class="dtools">
-    ${UI.button("Modifier",{act:"ckedit",id:r.id,variant:"secondary",size:"sm",icon:"edit"})}
-    ${r.custom?UI.button("Supprimer",{act:"ckdel",id:r.id,variant:"secondary",size:"sm",icon:"trash",cls:"btn-danger-text"}):""}
-    ${r.edited?UI.button("Recette d'origine",{act:"ckrevert",id:r.id,variant:"secondary",size:"sm",icon:"undo"}):""}
-    ${srcLink(r)}
-  </div>
-  <div class="panel">
-    <div class="prep">
-      <div>Préparation<b>${ckTime(r.p)}</b></div><div>Cuisson<b>${r.cook?ckTime(r.cook):"—"}</b></div><div>Mode<b>${esc(r.m)}</b></div>
+  </div>`;
+};
+RV.shSteps = (r, mult) => {
+  const prog=RV.shProg(r,mult);
+  const fix = r.t==="epais"?"Trop épais ? Ajoute 2 ou 3 c. à s. de liquide et relance quelques <b>PULSE</b>."
+    : r.t==="slushy"?"Pour plus de cristaux, arrête plus tôt et termine en <b>PULSE</b>."
+    : "Trop épais ? Un trait de liquide et quelques <b>PULSE</b>.";
+  return (mult===1 ? [
+    "Remplis le gobelet <b>dans l'ordre de la liste</b> : frais, feuilles, liquides, extras, glacé.",
+    "Ne dépasse pas la ligne <b>MAX</b> du gobelet.",
+    "Visse la lame, retourne le gobelet et clipse-le sur la base.",
+    `Lance <b>${prog}</b> : le programme Auto-iQ s'arrête tout seul.`, fix,
+  ] : [
+    "Mets d'abord les <b>liquides</b> dans le bol, puis le frais et les feuilles, et la glace ou les surgelés en dernier.",
+    "Installe la lame, ferme et verrouille le couvercle.",
+    "Lance <b>BLEND</b> ; termine avec 2 ou 3 <b>PULSE</b> s'il reste des morceaux.",
+    "Respecte la ligne <b>MAX</b> du bol.",
+  ]).concat("Sers tout de suite, bien frais.");
+};
+RV.viewShakie = r => `
+  <article class="rc-detail">
+    <div class="rc-top">
+      <figure class="rc-scene" style="--halo:${halo(r)}"><div class="cupwrap">${cupSVG(r)}</div></figure>
+      <header class="rc-title">
+        <h1 class="recipe-title">${esc(r.nom)}</h1>
+        <p class="rc-sub">${esc(r.desc)}</p>
+      </header>
     </div>
-    <p class="muted small">${esc(r.mr)}${r.op?" · Tout cuit dans un seul récipient":""}</p>
-  </div>
-  <div class="panel">
-    <h3>Ingrédients <span class="h-note">${r.i.length} · touche pour cocher</span></h3>
-    <ul class="ing">${r.i.map(([item,q])=>UI.checkRow({title:`<span class="q">${esc(q||"—")}</span> ${esc(item)}`})).join("")}</ul>
-  </div>
-  <div class="panel">
-    <h3>Préparation <span class="h-note">${plural(r.s.length,"étape")} · touche pour cocher</span></h3>
-    <ol class="ing steps-ck">${r.s.map((s,k)=>UI.checkRow({title:esc(s), lead:`<span class="num">${k+1}</span>`})).join("")}</ol>
-  </div>
-  <p class="muted small center">Quantités de la recette d'origine (pas de nombre de parts indiqué).</p>
-  ${weekBar(r.id)}`;
-}
+    <div id="rcBody">${RV.shBody(r)}</div>
+  </article>
+  ${RV.bar(r.id)}`;
+
+/* Plat */
+RV.ckBody = r => {
+  const d=CK_DIFF[r.di]?.label||r.di, label=ckShort(r.n);
+  return `${RV.facts([["Prépa",ckTime(r.p)],["Cuisson",r.cook?ckTime(r.cook):"—"],["Niveau",esc(d)],["Mode",esc(r.m)]])}
+  ${r.mr||r.op?`<p class="rc-hint rc-mr">${icon("flame",{size:16})}<span>${r.op?"One pot : tout cuit dans un seul récipient":esc(r.mr)}</span></p>`:""}
+  <div class="rc-cols">
+  <section class="rc-sec" aria-labelledby="rcIngH">
+    <div class="rc-sec-head"><h2 class="rc-h" id="rcIngH">Ingrédients</h2><span class="rc-h-note">${r.i.length}</span></div>
+    <ul class="ing rc-list">${r.i.map(([item,q],k)=>RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"—")}</span> ${esc(item)}`)).join("")}</ul>
+    <p class="rc-hint">Quantités de la recette d'origine.</p>
+  </section>
+  <section class="rc-sec" aria-labelledby="rcStepH">
+    <div class="rc-sec-head"><h2 class="rc-h" id="rcStepH">Préparation</h2><span class="rc-h-note">${plural(r.s.length,"étape")}</span></div>
+    <ol class="ing rc-list rc-stepsck">${r.s.map((s,k)=>RV.ckRow(r.id,"s:"+k,RV.stepHTML(s,`${label} · étape ${k+1}`),{lead:`<span class="num">${k+1}</span>`})).join("")}</ol>
+  </section>
+  </div>`;
+};
+RV.credit = r => {
+  const c=ckCredit(r).replace(/^📷\s*/,""); if(!c) return "";
+  return `<figcaption class="rc-credit">${icon("camera",{size:14})}<span>${c}</span></figcaption>`;
+};
+RV.viewDish = r => {
+  const photo=RV.near(r)?null:ckPhoto(r,960), si=ckSubInfo(r);
+  const sub=[CK_GROUPS[r.grp]?.[2], si?.[1], r.cu, r.vegan?"Vegan":r.veg?"Végétarien":""].filter(Boolean).map(esc).join(" · ");
+  return `
+  <article class="rc-detail">
+    <div class="rc-top">
+      ${photo ? `<figure class="rc-photo"><div class="rc-photo-img"><img src="${photo}" alt="${esc(ckShort(r.n))}" onerror="this.closest('figure').classList.add('broken')"></div>${RV.credit(r)}</figure>`
+              : `<figure class="rc-scene" style="--halo:${halo(r)}"><div class="cupwrap platewrap">${plateSVG(r)}</div></figure>`}
+      <header class="rc-title">
+        <h1 class="recipe-title">${esc(r.n)}</h1>
+        <p class="rc-sub">${sub}</p>
+      </header>
+    </div>
+    <div id="rcBody">${RV.ckBody(r)}</div>
+  </article>
+  ${RV.bar(r.id)}`;
+};
+
+// barre fixe : Ajouter à ma semaine (shakie : plusieurs fois ; plat : une fois) + Cuisiner
+RV.bar = id => {
+  const n=Week.count(id), sh=Week.isShakie(id);
+  let wk;
+  if(!n) wk=UI.button("Ajouter à ma semaine",{act:"weekAdd",id,variant:"primary",cls:"rc-wk"});
+  else if(sh) wk=`<div class="stepper rc-wk" role="group" aria-label="Dans ma semaine">
+      ${UI.iconButton("minus","Retirer une fois",{act:"weekRemove",id})}
+      <span class="stepper-val">Semaine <b>× ${n}</b></span>
+      ${UI.iconButton("plus","Ajouter encore",{act:"weekAdd",id})}</div>`;
+  else wk=UI.button("Dans ma semaine",{act:"weekRemove",id,icon:"check",variant:"secondary",cls:"rc-wk"});
+  return UI.actionBar(`${wk}${UI.button("Cuisiner",{act:"rcCook",id,icon:"play",variant:"secondary",cls:"rc-cookbtn"})}`);
+};
+RV.refreshBar = () => {
+  const b=app.querySelector(".actionbar"); if(!b || state.view!=="detail") return;
+  b.outerHTML=RV.bar(state.id);
+};
+RV.recipe = id => isCK(id) ? ckGet(id) : R.find(x=>x.id===id);
 
 defineView("detail", {
   sub:true,
   title: () => isCK(state.id) ? ckShort(ckGet(state.id)?.n||"") : (R.find(x=>x.id===state.id)?.nom||""),
-  top: () => UI.iconButton("dice","Une autre recette au hasard",{act:"randomFromDetail"})
-    + UI.iconButton("heart", favs.has(state.id)?"Retirer du carnet":"Ajouter au carnet",{act:"fav",fill:favs.has(state.id),cls:favs.has(state.id)?"is-on":""}),
-  render: () => isCK(state.id) ? ckDetail(state.id) : viewDetail(state.id),
+  top: () => {
+    const on=favs.has(state.id);
+    return UI.iconButton("heart", on?"Retirer du carnet":"Ajouter au carnet",{act:"fav",fill:on,cls:on?"is-on":""})
+      + UI.iconButton("share","Partager la recette",{act:"rcShare"})
+      + UI.iconButton("more","Plus d'actions",{act:"rcMenu"});
+  },
+  render: () => {
+    const r=RV.recipe(state.id);
+    if(!r) return UI.empty({icon:"info",title:"Recette introuvable",text:"Elle a peut-être été supprimée.",action:UI.button("Retour",{act:"back",variant:"secondary"})});
+    return r.n ? RV.viewDish(r) : RV.viewShakie(r);
+  },
 });
 
+/* ---------- partager ---------- */
+RV.shareText = r => {
+  if(r.n) return `${r.n}\n\nIngrédients\n${r.i.map(([it,q])=>`• ${q?q+" ":""}${it}`).join("\n")}\n\nPréparation\n${r.s.map((s,k)=>`${k+1}. ${s}`).join("\n")}\n\nShakies & Chef's Kiss`;
+  const mult=state.size;
+  return `${r.emoji} ${r.nom}\n${r.desc}\n\n${mult===1?"Gobelet 700 ml":"Bol 2,1 L"}\n${RV.shOrder(r,mult).map(({x})=>`• ${qty(x[0],x[1],mult)} ${x[2]}`).join("\n")}\n\nProgramme ${RV.shProg(r,mult)}. ${r.tip}\n\nShakies & Chef's Kiss`;
+};
+RV.share = async r => {
+  const text=RV.shareText(r), title=r.n||r.nom;
+  if(navigator.share){ try{ await navigator.share({title, text}); }catch(e){ if(e.name!=="AbortError") RV.copy(text); } return; }
+  if(window.Android?.share){ window.Android.share(text); return; }
+  RV.copy(text);
+};
+RV.copy = async text => {
+  try{ if(window.Android?.copy) window.Android.copy(text); else await navigator.clipboard.writeText(text); toast("Recette copiée"); }
+  catch(e){ toast("Impossible de copier ici"); }
+};
+RV.openUrl = url => { if(window.Android?.openUrl) window.Android.openUrl(url); else window.open(url,"_blank","noopener"); };
+
+/* ============================================================
+   Mode cuisine plein écran : une étape à la fois, écran allumé, minuteurs.
+   ============================================================ */
+RV.cook = {el:null, i:0, steps:[], id:null, lock:null};
+// étapes d'un plat : mise en place, puis les étapes de la recette ; ingrédients cités dans chaque étape
+RV.ingKeys = name => RV.norm(name).replace(/\(.*?\)/g," ").split(/[^a-z0-9œæ]+/).filter(w=>w.length>=4 && !/^(avec|pour|sans|dans|bien|frais|fraiche|fraiches|coupe|coupee|coupes|hache|hachee|emince|emincee|emincees|cuit|cuite|cuits|piece|pieces|gros|grosse|petit|petite|morceaux|cubes|tranches|rondelles|moyen|moyenne|environ|quelques|facultatif|feuilles|branche|branches|botte|gousse|gousses|jaunes|rouge|rouges|vert|verte|verts|blanc|blanche)$/.test(w)).slice(0,2).map(w=>w.replace(/(s|x)$/,""));
+RV.cookSteps = r => {
+  if(r.n){
+    const keys=r.i.map(([it])=>RV.ingKeys(it)), label=ckShort(r.n);
+    return [{kind:"prep", title:"Avant de commencer", ings:r.i.map((_,k)=>k)}]
+      .concat(r.s.map((s,k)=>{ const t=RV.norm(s); return {title:`Étape ${k+1}`, html:RV.stepHTML(s,`${label} · étape ${k+1}`), ings:keys.map((ks,j)=>ks.some(w=>t.includes(w))?j:-1).filter(j=>j>=0), sk:"s:"+k}; }))
+      .concat({kind:"done", title:"C'est prêt"});
+  }
+  // shakie : remplissage couche par couche, puis programme
+  const mult=state.size, prog=RV.shProg(r,mult), order=RV.shOrder(r,mult), sec=prog==="MAX BLEND"?60:45;
+  const layers=[...new Set(order.map(o=>o.x[3]))];
+  const verb={1:"les fruits et légumes frais",2:"les feuilles et herbes",3:"les liquides",4:"les extras (graines, poudres…)",5:"le glacé et les surgelés"};
+  const cont=mult===1?"le gobelet":"le bol";
+  return [{kind:"prep", title:"Avant de commencer", ings:order.map(o=>o.k), cup:true}]
+    .concat(layers.map((l,n)=>({title:`Couche ${n+1}`, html:`Mets ${verb[l]} dans ${cont}.`, ings:order.filter(o=>o.x[3]===l).map(o=>o.k)})))
+    .concat({title:"Mixer", html:(mult===1?"Visse la lame, retourne le gobelet et clipse-le sur la base. ":"Installe la lame, ferme et verrouille le couvercle. ")
+      +`Lance <b>${prog}</b>, il s'arrête tout seul. `+RV.stepHTML(`Mixage : environ ${sec} s`, `${r.nom} · mixage`)})
+    .concat({kind:"done", title:"C'est prêt", tip:r.tip});
+};
+RV.cookIngRow = (r, k) => {
+  if(r.n){ const [it,q]=r.i[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"")}</span> ${esc(it)}`); }
+  const x=r.ing[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],state.size)}</span> ${esc(x[2])}`);
+};
+RV.cookStepHTML = () => {
+  const C=RV.cook, r=RV.recipe(C.id), s=C.steps[C.i];
+  let main;
+  if(s.kind==="prep") main=`<p class="rc-cook-lead">Sors tout ce qu'il faut et coche au fur et à mesure.${r.n?"":` Contenant : <b>${state.size===1?"gobelet 700 ml":"bol 2,1 L"}</b>.`}</p>`;
+  else if(s.kind==="done") main=`<div class="rc-cook-done">${icon("check",{size:40,stroke:2.4})}</div><p class="rc-cook-text">${r.n?"Bon appétit.":"Sers tout de suite, bien frais."}</p>${s.tip?`<div class="tip">${icon("sparkles",{size:18})}<span>${esc(s.tip)}</span></div>`:""}`;
+  else main=`<p class="rc-cook-text">${s.html}</p>`;
+  const ings=s.ings&&s.ings.length ? `<div class="rc-cook-ings"><h3>${s.kind==="prep"?"Ingrédients":"Dans cette étape"}</h3><ul class="ing rc-list">${s.ings.map(k=>RV.cookIngRow(r,k)).join("")}</ul></div>` : "";
+  return `<div class="rc-cook-step${s.kind==="prep"?" is-prep":""}">
+      <p class="rc-cook-kicker">${esc(s.title)}${r.n&&s.sk?` <span>sur ${r.s.length}</span>`:""}</p>
+      ${main}</div>${ings}`;
+};
+RV.cookNav = () => {
+  const C=RV.cook, last=C.i===C.steps.length-1;
+  return `${C.i>0?UI.button("Précédent",{act:"rcCookPrev",variant:"secondary",icon:"back"}):`<span></span>`}
+    ${last?UI.button("Terminer",{act:"rcCookClose",variant:"primary",icon:"check"}):UI.button(C.i===0?"Commencer":"Suivant",{act:"rcCookNext",variant:"primary"})}`;
+};
+RV.cookRender = dir => {
+  const C=RV.cook; if(!C.el) return;
+  const body=C.el.querySelector(".rc-cook-body");
+  body.innerHTML=RV.cookStepHTML(); body.scrollTop=0;
+  if(dir){ body.classList.remove("in-l","in-r"); void body.offsetWidth; body.classList.add(dir>0?"in-r":"in-l"); }
+  C.el.querySelector(".rc-cook-nav").innerHTML=RV.cookNav();
+  C.el.querySelectorAll(".rc-cook-prog i").forEach((b,k)=>b.classList.toggle("on",k<=C.i));
+  C.el.querySelector(".rc-cook-count").textContent=`${C.i+1}/${C.steps.length}`;
+};
+RV.cookGo = d => { const C=RV.cook, n=Math.max(0,Math.min(C.steps.length-1,C.i+d)); if(n===C.i) return; C.i=n; RV.cookRender(d); };
+RV.cookOpen = id => {
+  const r=RV.recipe(id); if(!r) return;
+  closeSheet();
+  const C=RV.cook; C.id=id; C.i=0; C.steps=RV.cookSteps(r);
+  C.el?.remove();
+  const el=document.createElement("div");
+  el.className="rc-cook"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Mode cuisine : "+(r.n?ckShort(r.n):r.nom));
+  el.innerHTML=`<div class="rc-cook-top">
+      ${UI.iconButton("close","Quitter le mode cuisine",{act:"rcCookClose"})}
+      <div class="rc-cook-name"><b>${esc(r.n?ckShort(r.n):r.nom)}</b><span class="rc-cook-lock" hidden>${icon("sparkles",{size:13})}Écran maintenu allumé</span></div>
+      <span class="rc-cook-count"></span></div>
+    <div class="rc-cook-prog" aria-hidden="true">${C.steps.map(()=>"<i></i>").join("")}</div>
+    <div class="rc-cook-body" aria-live="polite"></div>
+    <div class="rc-cook-nav"></div>`;
+  document.body.appendChild(el); C.el=el;
+  document.body.classList.add("rc-cooking");
+  RV.cookRender(0);
+  requestAnimationFrame(()=>el.classList.add("open"));
+  el.focus?.();
+  RV.cookSwipe(el.querySelector(".rc-cook-body"));
+  RV.wake(true);
+};
+RV.cookClose = () => {
+  const C=RV.cook; if(!C.el) return false;
+  const el=C.el; C.el=null; el.classList.remove("open");
+  document.body.classList.remove("rc-cooking");
+  setTimeout(()=>el.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches?0:260);
+  RV.wake(false);
+  if(state.view==="detail" && state.id===C.id) RV.refreshChecks();
+  return true;
+};
+// glisser à gauche / à droite pour changer d'étape
+RV.cookSwipe = body => {
+  let x0=null, y0=0;
+  body.addEventListener("pointerdown", e=>{ if(e.pointerType==="mouse") return; x0=e.clientX; y0=e.clientY; });
+  body.addEventListener("pointerup", e=>{ if(x0==null) return; const dx=e.clientX-x0, dy=e.clientY-y0; x0=null;
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) RV.cookGo(dx<0?1:-1); });
+  body.addEventListener("pointercancel", ()=>{ x0=null; });
+};
+// écran maintenu allumé (Screen Wake Lock, si le navigateur le permet)
+RV.wake = async on => {
+  const C=RV.cook;
+  if(!on){ try{ await C.lock?.release(); }catch(e){} C.lock=null; return; }
+  if(!("wakeLock" in navigator)) return;
+  try{
+    C.lock=await navigator.wakeLock.request("screen");
+    C.el?.querySelector(".rc-cook-lock")?.removeAttribute("hidden");
+  }catch(e){}
+};
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && RV.cook.el) RV.wake(true); });
+// cases cochées dans le mode cuisine → reportées dans la fiche
+RV.refreshChecks = () => app.querySelectorAll('[data-act="rcCheck"]').forEach(li=>{
+  const [id,k]=li.dataset.id.split("|"), on=RV.checked(id,k); li.classList.toggle("done",on); li.setAttribute("aria-checked",on); });
+document.addEventListener("keydown", e=>{
+  if(!RV.cook.el || document.querySelector("#sheets .sheet")) return;
+  if(e.key==="Escape"){ e.stopPropagation(); RV.cookClose(); }
+  else if(e.key==="ArrowRight") RV.cookGo(1);
+  else if(e.key==="ArrowLeft") RV.cookGo(-1);
+}, true);
+// bouton retour Android : le mode cuisine se ferme d'abord
+{ const prevBack=window.appBack; window.appBack = () => RV.cookClose() || (prevBack ? prevBack() : false); }
+
+/* ---------- minuteurs (plusieurs à la fois, visibles partout) ---------- */
+RV.timers = [];
+RV.timerHost = () => { let h=$("#rcTimers"); if(!h){ h=document.createElement("div"); h.id="rcTimers"; h.className="rc-timers"; h.setAttribute("aria-live","polite"); document.body.appendChild(h); } return h; };
+RV.fmt = s => { s=Math.max(0,Math.ceil(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0"); };
+RV.timerStart = (sec, label) => {
+  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5), label, total:sec, end:Date.now()+sec*1000, done:false};
+  RV.timers.push(t); RV.timerDraw();
+  clearInterval(RV._tick); RV._tick=setInterval(RV.timerTick, 500);
+  RV.audio(); // débloque le son pendant le geste de l'utilisateur
+  toast(`Minuteur lancé : ${RV.fmt(sec)}`);
+};
+RV.timerTick = () => {
+  const now=Date.now();
+  for(const t of RV.timers) if(!t.done && now>=t.end){ t.done=true; RV.ring(t); }
+  if(!RV.timers.length){ clearInterval(RV._tick); }
+  RV.timerDraw();
+};
+RV.timerDraw = () => {
+  const h=RV.timerHost(), now=Date.now(), sig=RV.timers.map(t=>t.id+t.done).join();
+  if(h.dataset.sig===sig){ // même liste : on ne change que les chiffres (pas d'animation relancée)
+    RV.timers.forEach((t,k)=>{ const b=h.children[k]?.querySelector(".rc-timer-t"); if(b && !t.done) b.textContent=RV.fmt((t.end-now)/1000); });
+    return;
+  }
+  h.dataset.sig=sig;
+  h.innerHTML=RV.timers.map(t=>`<div class="rc-timer${t.done?" done":""}">
+    ${icon("timer",{size:18})}<span class="rc-timer-l">${esc(t.label)}</span><b class="rc-timer-t">${t.done?"Terminé":RV.fmt((t.end-now)/1000)}</b>
+    <button class="rc-timer-x" data-act="rcTimerStop" data-id="${t.id}" aria-label="${t.done?"Fermer le minuteur":"Arrêter le minuteur"}">${icon("close",{size:16,stroke:2.2})}</button></div>`).join("");
+};
+RV.audio = () => { try{ RV._ac=RV._ac||new (window.AudioContext||window.webkitAudioContext)(); RV._ac.resume?.(); }catch(e){} return RV._ac; };
+RV.ring = t => {
+  navigator.vibrate?.([300,150,300,150,300]);
+  const ac=RV.audio(); if(ac){ for(let k=0;k<3;k++){ const o=ac.createOscillator(), g=ac.createGain(), t0=ac.currentTime+k*.45;
+    o.frequency.value=880; g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(.25,t0+.02); g.gain.exponentialRampToValueAtTime(.0001,t0+.35);
+    o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+.4); } }
+  toast(`Minuteur terminé : ${t.label}`);
+};
+
 /* ---------- Carnet : favoris + mes recettes (de l'univers choisi) ---------- */
-function viewCarnet(){
-  const chef=state.univers==="chef";
-  const all = chef ? ckData() : R, cardFn = chef ? ckCard : card;
-  const fav = all.filter(r=>favs.has(r.id)), mine = all.filter(r=>r.custom||r.edited);
-  const sec = (title, list, emptyTxt) => `<section class="carnet-sec"><h2 class="sec-title">${title} <span class="muted">${list.length||""}</span></h2>
-    ${list.length?`<div class="grid">${list.map(cardFn).join("")}</div>`:`<p class="muted small">${emptyTxt}</p>`}</section>`;
-  if(!fav.length && !mine.length) return UI.largeTitle("Carnet") + UI.empty({icon:"heart", title:"Ton carnet est vide",
-    text:`Touche le cœur sur une recette pour la garder ici. Tes ${chef?"plats":"shakies"} créés ou importés y seront aussi.`,
-    action:UI.button("Parcourir les recettes",{act:"tab",id:"recipes",variant:"secondary"})});
-  return UI.largeTitle("Carnet")
-    + sec("Favoris", fav, "Touche le cœur sur une recette pour la garder ici.")
-    + sec("Mes recettes", mine, "Les recettes que tu crées, importes ou modifies apparaissent ici.");
-}
+RV.viewCarnet = () => {
+  const chef=RV.isChef(), all=chef?ckData():R, other=chef?R:ckData();
+  const fav=all.filter(r=>favs.has(r.id)), mine=all.filter(r=>r.custom||r.edited);
+  const tab=state.carnetTab==="mine"?"mine":"fav", list=tab==="fav"?fav:mine;
+  const otherFav=other.filter(r=>favs.has(r.id)).length;
+  const seg=UI.segmented([["fav",`Favoris${fav.length?` <span class="rc-segn">${fav.length}</span>`:""}`],["mine",`Mes recettes${mine.length?` <span class="rc-segn">${mine.length}</span>`:""}`]], tab, "rcCarnetTab", {cls:"rc-carnet-seg", label:"Carnet"});
+  const noun=chef?"plats":"shakies";
+  const empty = tab==="fav"
+    ? UI.empty({icon:"heart", title:"Aucun favori pour l'instant", text:`Touche le cœur sur un${chef?" plat":" shakie"} pour le retrouver ici.`,
+        action:UI.button("Parcourir les recettes",{act:"tab",id:"recipes",variant:"secondary"})})
+    : UI.empty({icon:"edit", title:"Pas encore de recette à toi", text:`Les ${noun} que tu crées, importes ou modifies sont rangés ici.`,
+        action:UI.button("Créer ou importer",{act:"addMenu",variant:"secondary",icon:"plus"})});
+  const hint = tab==="fav" && otherFav ? `<p class="rc-other">${plural(otherFav,"favori")} côté ${chef?"Shakies":"Plats"}. ${UI.button(`Voir`,{act:"univ",id:chef?"shakies":"chef",variant:"ghost",size:"sm"})}</p>` : "";
+  return UI.largeTitle("Carnet") + seg
+    + (list.length ? `<div class="rc-grid">${list.map(RV.card).join("")}</div>` : empty) + hint;
+};
 defineView("carnet", {
   tab:"carnet", univ:true, title:"Carnet", largeTitle:true, version:true,
-  render: viewCarnet,
+  render: () => RV.viewCarnet(),
 });
 
 /* ---------- actions ---------- */
-ACTIONS.search = el => { state.q=el.value; const pos=el.selectionStart; render(); const n=app.querySelector('[data-input="search"]'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } };
-ACTIONS.tag = el => { state.filter=el.dataset.id; render(); };
-ACTIONS.base = el => { state.base=el.dataset.id; render(); };
-ACTIONS.tex = el => { state.texture=el.dataset.id; render(); };
-ACTIONS.ckf = el => { const [k,v]=el.dataset.id.split(":"); state.ckf[k]=v; if(k==="grp") state.ckf.sub="tous"; state.ckLimit=60; render(); };
-ACTIONS.ckMore = () => { state.ckLimit=(state.ckLimit||60)+60; const y=scrollY; render(); scrollTo(0,y); };
-ACTIONS.size = el => { state.size=+el.dataset.id; const y=scrollY; render(); scrollTo(0,y); };
+ACTIONS.rcSearch = el => {
+  state.q=el.value;
+  clearTimeout(RV._qt); RV._qt=setTimeout(RV.refreshResults, 140);
+};
+ACTIONS.rcSearchClear = () => { const i=$('[data-input="rcSearch"]'); state.q=""; if(i){ i.value=""; i.focus(); } RV.refreshResults(); };
+document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches?.('[data-input="rcSearch"]')) e.target.blur(); });
+ACTIONS.rcFilters = () => { openSheet(RV.sheetHTML(), {title:"Filtres", cls:"rc-fsheet"}); };
+ACTIONS.rcSet = el => { const [k,...v]=el.dataset.id.split(":"); RV.filterDefs().find(d=>d.key===k)?.set(v.join(":")); RV.applyFilters(); };
+ACTIONS.rcClear = el => { const d=RV.filterDefs().find(d=>d.key===el.dataset.id); d && d.set(d.def); RV.applyFilters(); };
+ACTIONS.rcClearAll = () => { RV.filterDefs().forEach(d=>d.set(d.def)); RV.applyFilters(); };
+ACTIONS.rcMore = () => RV.loadMore();
+// cœur sur une carte : ne redessine que le bouton (sauf dans l'onglet Favoris du Carnet)
+ACTIONS.rcFav = el => {
+  const id=el.dataset.id, had=favs.has(id);
+  const apply = on => {
+    on?favs.add(id):favs.delete(id); store.set("favs",[...favs]);
+    if(state.view==="carnet" && state.carnetTab!=="mine") keepY(render);
+    else document.querySelectorAll(`.rc-fav[data-id="${CSS.escape(id)}"]`).forEach(b=>b.outerHTML=RV.favBtn(id));
+  };
+  apply(!had);
+  toast(had?"Retiré du carnet":"Ajouté au carnet", {action:"Annuler", onAction:()=>apply(had)});
+};
+ACTIONS.fav = el => {
+  const id=el?.dataset?.id || state.id, had=favs.has(id);
+  const apply = on => { on?favs.add(id):favs.delete(id); store.set("favs",[...favs]); if(state.view==="detail"&&state.id===id) renderTop(viewDef()); };
+  apply(!had);
+  toast(had?"Retiré du carnet":"Ajouté au carnet", {action:"Annuler", onAction:()=>apply(had)});
+};
+ACTIONS.rcCheck = el => {
+  const [id,k]=el.dataset.id.split("|"), on=RV.toggleCheck(id,k);
+  el.classList.toggle("done",on); el.setAttribute("aria-checked",on);
+};
+ACTIONS.rcSize = el => {
+  state.size=+el.dataset.id;
+  const r=RV.recipe(state.id), b=$("#rcBody"); if(!r||!b) return;
+  b.innerHTML=RV.shBody(r);
+};
+ACTIONS.size = ACTIONS.rcSize; // ancien nom
+ACTIONS.rcCarnetTab = el => { state.carnetTab=el.dataset.id; render(); };
+ACTIONS.rcShare = () => { const r=RV.recipe(state.id); r && RV.share(r); };
+ACTIONS.rcMenu = () => {
+  const r=RV.recipe(state.id); if(!r) return;
+  const ck=!!r.n, row=(title,ic,id,extra={})=>UI.row({title, lead:icon(ic), act:"rcMenuDo", id, ...extra});
+  openSheet(UI.group(
+      row("Modifier","edit","edit",{sub:r.custom?"":"Une copie modifiée remplace l'originale, que tu peux retrouver."})
+    + (r.edited?row("Revenir à la recette d'origine","undo","revert"):"")
+    + (r.src?row("Voir la vidéo source","external","src"):"")
+    + row("Une autre recette au hasard","dice","random")
+    + row("Copier le texte de la recette","copy","copy"))
+    + (r.custom?`<div class="rc-menu-danger">${UI.group(row(`<span class="rc-danger">Supprimer ${ck?"ce plat":"ce shakie"}</span>`,"trash","del"))}</div>`:""),
+    {title:esc(ck?ckShort(r.n):r.nom), label:"Actions sur la recette", cls:"rc-menu"});
+};
+ACTIONS.rcMenuDo = el => {
+  const r=RV.recipe(state.id), what=el.dataset.id, ck=!!r.n, fake={dataset:{id:r.id}};
+  closeSheet();
+  if(what==="edit") ACTIONS[ck?"ckedit":"edit"](fake);
+  else if(what==="revert") setTimeout(()=>ACTIONS[ck?"ckrevert":"revert"](fake), 50);
+  else if(what==="del") setTimeout(()=>ACTIONS[ck?"ckdel":"del"](fake), 50);
+  else if(what==="src") RV.openUrl(r.src);
+  else if(what==="copy") RV.copy(RV.shareText(r));
+  else if(what==="random") ACTIONS.randomFromDetail();
+};
+ACTIONS.rcCook = el => RV.cookOpen(el.dataset.id||state.id);
+ACTIONS.rcCookNext = () => RV.cookGo(1);
+ACTIONS.rcCookPrev = () => RV.cookGo(-1);
+ACTIONS.rcCookClose = () => { const done=RV.cook.i===RV.cook.steps.length-1; RV.cookClose(); if(done) toast("Bon appétit"); };
+ACTIONS.rcTimer = (el, ev) => { ev?.stopPropagation(); RV.timerStart(+el.dataset.id, el.dataset.label||"Minuteur"); };
+ACTIONS.rcTimerStop = el => { RV.timers=RV.timers.filter(t=>t.id!==el.dataset.id); RV.timerDraw(); };
 ACTIONS.addMenu = () => {
-  const chef=state.univers==="chef";
+  const chef=RV.isChef();
   openSheet(UI.group(
       UI.row({title:chef?"Créer un plat":"Créer un shakie", sub:"Nom, ingrédients, étapes", lead:icon("edit"), act:chef?"ckNew":"newRecipe", chevron:true})
     + UI.row({title:"Importer depuis une vidéo", sub:"TikTok, Instagram, Facebook, YouTube", lead:icon("import"), act:"impOpen", chevron:true})),
     {title:"Ajouter une recette"});
 };
-ACTIONS.fav = () => {
-  const id=state.id, had=favs.has(id);
-  const apply = on => { on?favs.add(id):favs.delete(id); store.set("favs",[...favs]); if(state.view==="detail"&&state.id===id) renderTop(viewDef()); };
-  apply(!had);
-  toast(had?"Retiré du carnet":"Ajouté au carnet", {action:"Annuler", onAction:()=>apply(had)});
-};
-function refreshWeekBar(){ const y=scrollY; render(); scrollTo(0,y); }
 ACTIONS.weekAdd = el => {
   const id=el.dataset.id;
   if(!Week.add(id)) return toast(`${Week.MAX_SHAKIES} shakies au plus dans la semaine`);
-  refreshWeekBar();
-  toast("Ajouté à ma semaine", {action:"Annuler", onAction:()=>{ Week.remove(id); refreshWeekBar(); }});
+  RV.afterWeek();
+  toast("Ajouté à ma semaine", {action:"Annuler", onAction:()=>{ Week.remove(id); RV.afterWeek(); }});
 };
 ACTIONS.weekRemove = el => {
-  const id=el.dataset.id; Week.remove(id); refreshWeekBar();
-  toast("Retiré de ma semaine", {action:"Annuler", onAction:()=>{ Week.add(id); refreshWeekBar(); }});
+  const id=el.dataset.id; Week.remove(id); RV.afterWeek();
+  toast("Retiré de ma semaine", {action:"Annuler", onAction:()=>{ Week.add(id); RV.afterWeek(); }});
 };
+// après un changement de semaine : barre de la fiche + badge de l'onglet (sans tout redessiner)
+RV.afterWeek = () => { if(state.view==="detail"){ RV.refreshBar(); renderTabs(); } else keepY(render); };
 ACTIONS.randomFromDetail = () => {
   if(isCK(state.id)){ ckPickRandom(); state.id=state.ckRandom; } else { pickRandom(); state.id=state.randomId; }
   state.size=1; render(); window.scrollTo({top:0});

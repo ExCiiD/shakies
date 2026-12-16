@@ -331,8 +331,8 @@ ACTIONS.revert = el => { const id=el.dataset.id, fromEditor=state.view==="create
     revertShakie(id); if(fromEditor){ state.draft=null; finishEdit(id); } toast("Recette d'origine rétablie"); }}); };
 
 /* ==================== Plat : créer / modifier ==================== */
-const GRP_TY = {plat:"Meal", snack:"Snack", sucre:"Dessert", accomp:"Side", sauce:"Sauce"};
-const GRP_CA = {plat:"Copieux", snack:"Fast Food", sucre:"Pâtisserie", accomp:"Healthy", sauce:"Healthy"};
+const GRP_TY = {plat:"Meal", snack:"Snack", sucre:"Dessert", boulangerie:"Dessert", patisserie:"Dessert", accomp:"Side", sauce:"Sauce"};
+const GRP_CA = {plat:"Copieux", snack:"Fast Food", sucre:"Pâtisserie", boulangerie:"Boulangerie", patisserie:"Pâtisserie", accomp:"Healthy", sauce:"Healthy"};
 const COOK_MODES = ["Four","Poêle & gril","Wok","Casserole","Mijoté","Vapeur","Friture","Sans cuisson","Mixeur"];
 function ckNewDraft(){ return {n:"", grp:"plat", cu:"Français", di:"Rapide/Facile", p:15, c:20, m:"Poêle & gril", mr:"", op:false,
   i:[{item:"",q:""},{item:"",q:""},{item:"",q:""}], s:[""], src:"", photo:""}; }

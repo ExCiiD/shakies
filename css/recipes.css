@@ -71,6 +71,8 @@
 .rc-title{padding:var(--sp4) 0 0}
 .rc-title .recipe-title{font-size:clamp(32px,8.5vw,44px)}
 .rc-sub{color:var(--mut);font-size:15px;margin-top:6px;max-width:60ch}
+.rc-occ{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--fs-xs);font-weight:600;color:var(--accent)}
+.rc-occ .ic{flex:none}
 
 .rc-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:var(--sp4);background:var(--surf);border-radius:var(--r-card);box-shadow:var(--shadow-1)}
 .rc-facts div{padding:10px 10px 11px;min-width:0}

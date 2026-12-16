@@ -4,7 +4,8 @@ const ASSETS = ["./", "./index.html",
   "./css/tokens.css", "./css/base.css", "./css/illus.css", "./css/discover.css", "./css/recipes.css", "./css/week.css", "./css/editor.css",
   "./js/core.js", "./js/icons.js", "./js/ui.js", "./js/shakies.js", "./chefskiss.js", "./js/qty-engine.js", "./js/shop-model.js",
   "./js/views/discover.js", "./js/views/recipes.js", "./js/views/week.js", "./js/views/editor.js",
-  "./chefskiss-data.js", "./chefskiss-photos.js", "./shakies-data2.js", "./chefskiss-data2.js", "./manifest.webmanifest", "./icon.svg"];
+  "./chefskiss-data.js", "./chefskiss-photos.js", "./shakies-data2.js", "./chefskiss-data2.js",
+  "./shakies-data3.js", "./chefskiss-data3.js", "./chefskiss-photos2.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: "reload"})))).then(() => self.skipWaiting()));

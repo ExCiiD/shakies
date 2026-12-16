@@ -234,7 +234,9 @@ const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.l
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 // type de recette (pour le choix des règles)
 function kindOf(r){
-  const grp=r.grp || (r.ty==="Dessert"?"sucre":r.ty==="Sauce"?"sauce":r.ty==="Side"?"accomp":r.ty==="Snack"?"snack":"plat");
+  const g0=r.grp || (r.ty==="Dessert"?"sucre":r.ty==="Sauce"?"sauce":r.ty==="Side"?"accomp":r.ty==="Snack"?"snack":"plat");
+  // Pâtisserie = dessert ; Boulangerie = dessert (viennoiseries, brioches) ou accompagnement (pains, type d'origine Side)
+  const grp = g0==="patisserie" ? "sucre" : g0==="boulangerie" ? (r.ty==="Side"?"accomp":"sucre") : g0;
   const nm=r.n||"";
   const soupe = r.ca==="Soupe" || r.sub==="soupe" || /soupe|velout|ramen|ph[ởo]\b|pho |laksa|congee|jook|pozole|tom yum|tom kha|minestrone|gaspacho|gazpacho|bouillabaisse|borscht|harira|potage|[cç]orba|caldo|ajo blanco|ribollita/i.test(nm);
   const crepe = /cr[eê]pes?|galettes? (de )?(bl[eé] noir|sarrasin|bretonne|compl)|pancakes?|gaufres?|blinis?|dorayaki|b[aá]nh x[eè]o|jianbing|okonomiyaki|socca/i.test(nm);
@@ -310,7 +312,7 @@ function baseServings(r){
     // desserts : masse totale / part. Gâteaux secs 100 g, tartes, flans et desserts aux fruits 150 g, crèmes 130 g, viennoiseries 90 g
     const n=r.n||"";
     const part = /tarte|tatin|clafoutis|\bfar\b|flan|cheesecake|crumble|charlotte|tiramisu|trifle|pavlova|baklava|knafeh|galaktobour|bougatsa|tres leches|fraisier|entremets/i.test(n) ? 150
-      : r.sub==="cremes" ? 130 : r.sub==="boulangerie" ? 90 : 100;
+      : r.sub==="cremes" ? 130 : (r.grp==="boulangerie" || r.sub==="petitdej" || r.sub==="boulangerie") ? 90 : 100;
     return {base:Math.round(clamp(cooked/part || 4,1,12)), why:[{label:"masse du dessert (fruits cuits réduits ; "+part+" g la part)", g:cooked, ref:part, n:cooked/part}], src:"dessert"};
   }
   // 2) composants principaux : féculents, pommes de terre, protéines (somme en portions de référence)

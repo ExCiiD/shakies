@@ -397,7 +397,26 @@ const R = [
   ing:[[220,"ml","lait végétal au choix",3],[1,"c. à s.","cacao",4],[2,"","dattes",4],[1,"","banane surgelée",5]],tip:"Avec le lait de noisette, c'est le top."},
  {id:"vegetal-vert",nom:"Green Végétal",emoji:"🥬",c:["#e0f5c8","#5fae4a"],t:"cremeux",tags:["vert","petit-déj"],desc:"Épinards, banane et lait végétal, doux et vert.",
   ing:[[1,"","banane",1],[40,"g","épinards",2],[200,"ml","lait végétal au choix",3],[1,"c. à c.","graines de chia",4],[4,"","glaçons",5]],tip:"La banane masque complètement le goût des épinards."},
-].concat((window.SHAKIES_EXTRA||[]).map(expandShakie));
+].concat((window.SHAKIES_EXTRA||[]).concat(window.SHAKIES_EXTRA3||[]).map(expandShakie));
+
+/* ---------- Fêtes : occasions (les deux univers) ----------
+   Une recette peut avoir des occasions (r.occ) : nouvelles recettes (10e champ de shakies-data3.js, 13e de chefskiss-data3.js)
+   et recettes existantes marquées dans window.SHAKIES_FETES / window.CK_FETES ({id:"noel,reveillon"}). */
+const FETES = {
+  anniv:    {label:"Anniversaire", emoji:"🎂"},
+  noel:     {label:"Noël", emoji:"🎄"},
+  reveillon:{label:"Réveillon & fin d'année", short:"Réveillon", emoji:"🥂"},
+  special:  {label:"Occasions spéciales", short:"Occasions", emoji:"✨", hint:"brunch, apéro dînatoire, Saint-Valentin…"},
+};
+const occSplit = s => String(s||"").split(",").map(x=>x.trim()).filter(k=>FETES[k]);
+// saison des fêtes : du 1er décembre au 6 janvier (Épiphanie) ; l'année de saison sert à remettre la pastille d'accueil chaque hiver
+const fetesSeason = (d=new Date()) => d.getMonth()===11 || (d.getMonth()===0 && d.getDate()<=6);
+const fetesYear = (d=new Date()) => d.getMonth()===11 ? d.getFullYear() : d.getFullYear()-1;
+const SH_OCC = {};
+Object.entries(window.SHAKIES_FETES||{}).forEach(([id,o])=>SH_OCC[id]=occSplit(o));
+R.forEach(r=>{ if(r.occ&&r.occ.length) SH_OCC[r.id]=[...new Set([...(SH_OCC[r.id]||[]),...r.occ])]; });
+const occOf = r => r.occ&&r.occ.length ? r.occ : SH_OCC[r.id]||[];
+const isFete = (r, k) => { const o=occOf(r); return k&&k!=="fetes" ? o.includes(k) : o.length>0; };
 
 /* ---------- Gobelet illustré (style dessin : contour épais, paille rayée, garnitures selon la consistance) ---------- */
 let uid=0;
@@ -562,6 +581,8 @@ const CAT = {
  matcha:["Matcha",EP,"g",30,"boîte 30 g",6.0], potiron:["Purée de potiron",EP,"g",400,"boîte 400 g",2.5],
  biscuit:["Biscuits sablés",EP,"pc",20,"paquet",1.5], sucre_vanille:["Sucre vanillé",EP,"g",75,"10 sachets",1.2],
  rhubarbe:["Compote de rhubarbe",EP,"g",400,"pot 400 g",2.8],
+ lait_conc:["Lait concentré sucré",EP,"g",397,"boîte 397 g",2.2], eau_petillante:["Eau pétillante",EP,"ml",1000,"bouteille 1 L",0.6],
+ marrons:["Crème de marrons",EP,"g",250,"tube 250 g",3.2],
  vegetal:["Lait végétal au choix (amande, avoine, soja…)",FR,"ml",1000,"brique 1 L",1.9],
  noisette_lait:["Boisson noisette",FR,"ml",1000,"brique 1 L",2.5], soja:["Boisson soja",FR,"ml",1000,"brique 1 L",1.6],
  riz:["Boisson riz",FR,"ml",1000,"brique 1 L",1.8], noisettes:["Noisettes / purée de noisette",EP,"g",125,"sachet 125 g",2.5],
@@ -575,6 +596,7 @@ const CAT = {
 const MAP = [
  [/glaçon|^eau( froide)?$/,null],
  [/lait de coco \(boisson\)/,"coco_boisson"],[/lait de coco/,"coco_lait"],[/eau de coco/,"eau_coco"],[/eau de rose/,"rose"],
+ [/lait concentré/,"lait_conc"],[/eau pétillante/,"eau_petillante"],[/marron/,"marrons"],
  [/végétal/,"vegetal"],[/lait de noisette|boisson noisette/,"noisette_lait"],[/lait de soja|boisson soja/,"soja"],[/lait de riz|boisson riz/,"riz"],
  [/lait d'amande|boisson d'amande/,"amande"],[/lait d'avoine/,"avoine_lait"],[/^lait/,"lait"],[/noisette/,"noisettes"],
  [/yaourt grec/,"yaourt_grec"],[/yaourt vanille/,"yaourt_vanille"],[/yaourt|petit-suisse/,"yaourt"],[/fromage blanc/,"fromage_blanc"],[/fromage frais/,"cream"],
@@ -719,14 +741,16 @@ function findSimilar(ing, exceptId){
 }
 
 // Recettes compactes de shakies-data2.js -> format complet
-function expandShakie([id,nom,emoji,cols,t,tags,desc,ings,tip]){
+function expandShakie([id,nom,emoji,cols,t,tags,desc,ings,tip,occ]){
   const U={cs:"c. à s.",cc:"c. à c."};
   const ing=ings.split(";").map(s=>s.trim()).filter(Boolean).map(s=>{
     const m=s.match(/^(\d+(?:[.,]\d+)?)\s*(g|ml|cs|cc|pincée|feuilles|cm|dose)?\s+(.+)$/);
     const q=m?parseFloat(m[1].replace(",",".")):1, u=m&&m[2]?(U[m[2]]||m[2]):"", n=m?m[3]:s;
     return [q,u,n,guessLayer(n,u)];
   });
-  return {id,nom,emoji,c:cols.split(" "),t,tags:tags.split(","),desc,ing,tip};
+  const o={id,nom,emoji,c:cols.split(" "),t,tags:tags.split(","),desc,ing,tip};
+  if(occ) o.occ=String(occ).split(",").map(x=>x.trim()).filter(Boolean);
+  return o;
 }
 // De saison : aucun fruit frais hors saison (les surgelés et les fruits sans saison sont toujours OK)
 function inSeason(r){
@@ -734,7 +758,18 @@ function inSeason(r){
   return r.ing.every(([q,u,n])=>{ if(/surgel|congel|glaçon/i.test(n)) return true;
     const k=ingKey(n), months=k&&cal[k]; return !months || months.includes(m); });
 }
-function shakiePool(){ if(!state.seasonOnly) return R; const p=R.filter(inSeason); return p.length>5?p:R; }
+function shakiePool(){
+  let P=R;
+  if(state.seasonOnly){ const p=P.filter(inSeason); if(p.length>5) P=p; }
+  if(fetesOn()){ const p=P.filter(r=>isFete(r)); if(p.length>5) P=p; }
+  return P;
+}
+// pastille « Fêtes » de l'accueil : active d'office à chaque saison des fêtes, tant qu'on ne l'a pas coupée cette saison-là
+function fetesOn(){
+  if(!fetesSeason()) return false;
+  const s=store.get("fetesHome",null);
+  return !s || s.y!==fetesYear() ? true : !!s.on;
+}
 function pickRandom(){
   const P=shakiePool();
   let r; do { r = P[Math.floor(Math.random()*P.length)] } while (P.length>1 && r.id===state.randomId);

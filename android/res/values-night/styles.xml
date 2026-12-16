@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème sombre : depuis Android 13 (targetSdk 33+), la WebView suit le thème de l'app pour prefers-color-scheme -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackground">#0F0E0C</item>
+    </style>
+</resources>

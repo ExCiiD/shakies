@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Construit Shakies.apk sans Gradle : aapt2 (ressources) -> javac -> d8 (dex) -> zipalign -> apksigner.
-# Relance ce script après chaque modification de index.html pour regénérer l'APK :
+# Relance ce script après chaque modification de l'app (index.html, css/, js/…) pour regénérer l'APK :
 #   bash android/build-apk.sh
 set -euo pipefail
 
@@ -19,7 +19,7 @@ rm -rf "$OUT"; mkdir -p "$OUT/assets/www" "$OUT/classes" "$OUT/dex"
 cp -r "$HERE/src" "$HERE/res" "$HERE/AndroidManifest.xml" "$OUT/"
 
 # 1. l'app web devient les assets de l'APK
-cp "$ROOT/index.html" "$ROOT/shakies-data2.js" "$ROOT/chefskiss-data2.js" "$ROOT/chefskiss.js" "$ROOT/chefskiss-data.js" "$ROOT/chefskiss-photos.js" "$ROOT/icon.svg" "$ROOT/manifest.webmanifest" "$OUT/assets/www/"
+cp -r "$ROOT/index.html" "$ROOT/shakies-data2.js" "$ROOT/chefskiss-data2.js" "$ROOT/chefskiss.js" "$ROOT/chefskiss-data.js" "$ROOT/chefskiss-photos.js" "$ROOT/icon.svg" "$ROOT/manifest.webmanifest" "$ROOT/css" "$ROOT/js" "$OUT/assets/www/"
 
 # 2. ressources (icône adaptative) + manifeste
 "$BT/aapt2.exe" compile --dir "$(w "$OUT/res")" -o "$(w "$OUT/res.zip")"

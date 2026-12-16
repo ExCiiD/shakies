@@ -1,0 +1,8 @@
+/* Mes données : sauvegarde, restauration, écran de secours (js/storage.js) */
+.data-p{margin:0 0 var(--sp4);color:var(--mut);font-size:15px;line-height:1.45}
+.data-btns{display:grid;gap:var(--sp2);margin-top:var(--sp4)}
+.data-file{cursor:pointer}
+.data-ta{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;padding:var(--sp3);border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink)}
+.data-rescue-box{max-width:420px;margin:12vh auto 0}
+.data-err{margin-top:var(--sp4);font-size:13px;color:var(--mut);word-break:break-word}
+.ver .ver-data{background:none;border:0;padding:12px 8px;min-height:44px;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

@@ -643,10 +643,24 @@ function needFor(id){
 }
 
 /* ---------- Recettes perso ---------- */
-store.get("custom",[]).forEach(r=>{ r.custom=true; R.push(r); });
+// Une recette enregistrée abîmée est réparée si possible (champs manquants), sinon ignorée : elle ne bloque plus l'app.
+function shNormalize(r){
+  if(!r || typeof r!=="object" || typeof r.id!=="string" || !r.id || !Array.isArray(r.ing)) return null;
+  const ing=r.ing.filter(x=>Array.isArray(x) && typeof x[2]==="string" && x[2].trim())
+    .map(([q,u,n,l])=>[+q>0?+q:1, typeof u==="string"?u:"", n, [1,2,3,4,5].includes(l)?l:guessLayer(n,u||"")]);
+  if(!ing.length) return null;
+  const hex=/^#[0-9a-f]{6}$/i, an=analyse(ing);
+  return {...r, nom:typeof r.nom==="string"&&r.nom.trim()?r.nom:"Ma recette", emoji:typeof r.emoji==="string"?r.emoji:an.emoji,
+    c:Array.isArray(r.c)&&hex.test(r.c[0])&&hex.test(r.c[1])?r.c:an.c, t:TX[r.t]?r.t:an.t,
+    tags:Array.isArray(r.tags)?r.tags.filter(isStr):["perso"], desc:typeof r.desc==="string"?r.desc:"", tip:typeof r.tip==="string"?r.tip:"", ing};
+}
 // Recettes d'origine modifiées : on garde l'original pour pouvoir y revenir
 const SH_ORIG={};
-Object.entries(store.get("shedits",{})).forEach(([id,o])=>{ const i=R.findIndex(x=>x.id===id); if(i>=0){ SH_ORIG[id]=R[i]; R[i]={...o, edited:true}; } });
+function loadShakiesPerso(){
+  store.get("custom",[]).map(shNormalize).filter(Boolean).filter(r=>!R.some(x=>x.id===r.id)).forEach(r=>{ r.custom=true; R.push(r); });
+  Object.entries(store.get("shedits",{})).forEach(([id,o])=>{ const i=R.findIndex(x=>x.id===id), n=shNormalize(o&&{...o,id});
+    if(i>=0 && n){ SH_ORIG[id]=R[i]; R[i]={...n, edited:true}; } });
+}
 function revertShakie(id){ const e=store.get("shedits",{}); delete e[id]; store.set("shedits",e); const i=R.findIndex(x=>x.id===id); if(i>=0 && SH_ORIG[id]) R[i]=SH_ORIG[id]; delete NEED[id]; render(); }
 const saveCustom = () => store.set("custom", R.filter(r=>r.custom).map(({custom,...r})=>r));
 const UNITS = ["","g","ml","c. à c.","c. à s.","pincée","feuilles","cm","dose"];
@@ -779,3 +793,6 @@ function pickRandom(){
   const near = others.filter(x=>x.t===r.t || x.tags.some(t=>r.tags.includes(t)));
   state.picks = [...new Set([...near.slice(0,4),...others])].slice(0,6).map(x=>x.id);
 }
+
+// recettes perso et modifiées : chargées en dernier (analyse() a besoin de tout le modèle ci-dessus)
+loadShakiesPerso();

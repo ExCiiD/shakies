@@ -9,10 +9,30 @@ const APP_VERSION = "4.3 · 17/12/2026"; // à changer à chaque publication : p
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = $("#app"), topEl = $("#top"), tabEl = $("#tabbar");
+/* Stockage local. get(clé, défaut) : une valeur illisible, ou d'un autre genre que le défaut
+   (chaîne au lieu de liste, liste au lieu d'objet…), est ignorée au profit du défaut : une donnée
+   abîmée ne peut plus bloquer l'app. set() renvoie false si l'écriture échoue (mémoire pleine),
+   et prévient l'utilisateur une fois. */
+const kindOf = v => v===null ? "null" : Array.isArray(v) ? "array" : typeof v;
 const store = {
-  get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch{ return d } },
-  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch{} }
+  get(k,d){
+    let v; try{ v=JSON.parse(localStorage.getItem(k)); }catch{ return d; }
+    if(v==null) return d;
+    if(d!=null && kindOf(v)!==kindOf(d)){ console.warn(`Donnée « ${k} » ignorée : ${kindOf(v)} au lieu de ${kindOf(d)}`); return d; }
+    return v;
+  },
+  set(k,v){
+    try{ localStorage.setItem(k,JSON.stringify(v)); return true; }
+    catch(e){
+      if(!store._warned && typeof toast==="function"){ store._warned=true;
+        toast("La mémoire de l'app est pleine : ce changement n'est pas enregistré. Sauvegarde tes données (bas du Carnet).", {ms:7000}); }
+      return false;
+    }
+  }
 };
+// erreurs pendant le chargement des scripts : l'écran de secours les affichera (voir démarrage)
+const BOOT_ERRORS = [];
+window.addEventListener("error", e=>{ if(!document.body?.dataset.view) BOOT_ERRORS.push(e.message||String(e.error)); });
 function frac(n){
   const map={0.25:"¼",0.5:"½",0.75:"¾",1.25:"1¼",1.5:"1½",1.75:"1¾",2.5:"2½",3.75:"3¾"};
   if(map[n]) return map[n];
@@ -34,13 +54,14 @@ const plural = (n, one, many) => `${n} ${n>1?(many||one+"s"):one}`;
 const keepY = fn => { const y=scrollY; fn(); scrollTo(0,y); }; // re-rendre sans perdre la position
 
 /* ---------- état (les clés localStorage sont celles des versions précédentes) ---------- */
-let favs = new Set(store.get("favs",[]));
+const isStr = x => typeof x==="string" && x.length>0;
+let favs = new Set(store.get("favs",[]).filter(isStr));
 let state = {view:"discover", stack:[], seasonOnly:store.get("seasonOnly",false), univers:store.get("univers","shakies"),
   ckPick:store.get("ckpick",[]), ckWeek:store.get("ckweek",null), ckN:store.get("ckN",3), ckf:{}, randomId:null, picks:[],
   filter:"tous", base:"toutes", q:"", size:3, side:store.get("side",true), week:store.get("week",null), pick:store.get("pick",[]),
   picker:false, region:store.get("region","reunion"), priceMode:store.get("priceMode","precis"), exFmt:store.get("exFmt","simple")};
-if(!Array.isArray(state.pick)) state.pick=[];
-if(!Array.isArray(state.ckPick)) state.ckPick=[];
+state.pick=state.pick.filter(isStr); state.ckPick=state.ckPick.filter(isStr);
+if(!(state.ckN>=0 && state.ckN<=10)) state.ckN=3;
 
 /* ---------- Semaine : API stable utilisée par les fiches ----------
    Shakies : state.pick (un même shakie peut être prévu plusieurs fois, 12 au plus).
@@ -163,7 +184,7 @@ function renderTop(v){
   topEl.className = "top"+(v.largeTitle?"":" no-lt")+(v.univ&&!v.sub?" has-univ":"");
   topEl.innerHTML = `<div class="top-l">${left}</div><div class="top-title" aria-hidden="true">${esc(title)}</div><div class="top-r">${v.top?v.top():""}</div>`;
 }
-const versionFooter = () => `<p class="ver">Shakies &amp; Foodies · version ${esc(APP_VERSION)}</p>`;
+const versionFooter = () => `<p class="ver">Shakies &amp; Foodies · version ${esc(APP_VERSION)} · <button class="ver-data" data-act="dataMenu">Mes données</button></p>`;
 function render(){
   const v=viewDef();
   document.body.classList.toggle("u-chef", state.univers==="chef");
@@ -183,8 +204,21 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(reg=>{
     document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); });
   }).catch(()=>{});
+  // nouvelle version prête : on recharge, mais jamais au milieu d'une saisie (éditeur, import) ni d'une feuille
   let reloaded=false;
-  navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(hadController && !reloaded){ reloaded=true; location.reload(); } });
+  const busy = () => ["create","ckedit","import"].includes(state.view) || document.body.classList.contains("sheet-open") || document.body.classList.contains("rc-cooking");
+  const reloadSoon = () => { if(reloaded) return; if(busy() && document.visibilityState==="visible") return setTimeout(reloadSoon, 4000); reloaded=true; location.reload(); };
+  navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(hadController) reloadSoon(); });
 }
 // tous les scripts (modèle + vues) sont chargés avant DOMContentLoaded
-document.addEventListener("DOMContentLoaded", ()=>render());
+// Si le démarrage échoue (donnée ou script abîmé), écran de secours au lieu d'une page blanche (js/storage.js).
+document.addEventListener("DOMContentLoaded", ()=>{
+  try{
+    if(BOOT_ERRORS.length) throw new Error(BOOT_ERRORS[0]);
+    render();
+    if(location.protocol==="file:") toast("Mode secours hors-ligne : tes favoris, ta semaine et tes recettes perso reviendront avec le réseau.", {ms:8000});
+  }catch(e){
+    console.error(e);
+    if(typeof DATA!=="undefined") DATA.rescue(e); else app.textContent="L'app n'a pas pu démarrer : "+e.message;
+  }
+});

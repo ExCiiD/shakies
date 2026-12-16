@@ -229,7 +229,7 @@ function viewCreate(){
       ${UI.chip("Auto",{on:d.tAuto,act:"draftTx",id:"auto",icon:"sparkles"})}
       ${Object.entries(TX).map(([k,v])=>UI.chip(v.label,{on:!d.tAuto&&d.t===k,act:"draftTx",id:k})).join("")}</div>
       <p class="ed-hint" id="tAuto"></p></div>`)}
-  ${edGroup("Goûts", `<div class="ed-pad"><div class="chips wrap ed-chips" id="tagChips">${allTags.map(t=>UI.chip(t,{on:d.tags.includes(t),act:"tagToggle",id:t})).join("")}</div>
+  ${edGroup("Goûts", `<div class="ed-pad"><div class="chips wrap ed-chips" id="tagChips">${allTags.map(t=>UI.chip(esc((window.RV&&RV.TAG_LABEL&&RV.TAG_LABEL[t])||t),{on:d.tags.includes(t),act:"tagToggle",id:t})).join("")}</div>
       <p class="ed-hint">${d.tagsAuto?"Choisis automatiquement d'après les ingrédients. Touche pour changer.":"Choisis par toi."}</p></div>`)}
   ${edGroup("Détails",
       edRow("Emoji", `<input id="ed-emoji" class="ed-emoji" data-input="draftField" data-f="emoji" value="${esc(d.emoji)}" maxlength="4" aria-label="Emoji">`, "ed-emoji")

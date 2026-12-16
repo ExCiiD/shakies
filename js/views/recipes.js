@@ -517,6 +517,7 @@ RV.cookClose = () => {
   const C=RV.cook; if(!C.el) return false;
   const el=C.el; C.el=null; el.classList.remove("open");
   document.body.classList.remove("rc-cooking");
+  RV.timerSpace(); // minuteurs lancés pendant le mode cuisine : la page se recale maintenant
   setTimeout(()=>el.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches?0:260);
   RV.wake(false);
   if(state.view==="detail" && state.id===C.id) RV.refreshChecks();
@@ -552,7 +553,9 @@ document.addEventListener("keydown", e=>{
   if(!RV.cook.el || document.querySelector("#sheets .sheet")) return;
   if(e.key==="Escape"){ e.stopPropagation(); RV.cookClose(); }
   else if(e.key==="Tab"){ // focus gardé dans le mode cuisine (Tab cyclique)
-    const f=[...RV.cook.el.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled && x.offsetParent!==null);
+    // le mode cuisine, plus les minuteurs flottants qui restent visibles par-dessus (pour arrêter une sonnerie)
+    const sel='button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])';
+    const f=[...RV.cook.el.querySelectorAll(sel), ...document.querySelectorAll("#rcTimers button")].filter(x=>!x.disabled && x.offsetParent!==null);
     if(!f.length) return;
     const i=f.indexOf(document.activeElement), first=f[0], last=f[f.length-1];
     if(e.shiftKey && (i<=0)){ e.preventDefault(); last.focus(); }
@@ -597,11 +600,13 @@ RV.timerDraw = () => {
 RV.timerSpace = () => {
   const h=$("#rcTimers"), n=RV.timers.length;
   document.body.classList.toggle("has-timers", !!n);
-  const px=n&&h ? h.offsetHeight+16 : 0, prev=RV._timersH||0; RV._timersH=px;
+  const px=n&&h ? h.offsetHeight+16 : 0;
   document.body.style.setProperty("--timers-h", px+"px");
-  // la fiche descend de la même hauteur : on compense le défilement pour que rien ne bouge sous le doigt
-  if(px!==prev && !document.body.classList.contains("rc-cooking") && window.scrollY+(px-prev)>0)
-    window.scrollTo({top:window.scrollY+(px-prev), behavior:"instant"});
+  // la page descend de la même hauteur : on compense le défilement pour que rien ne bouge sous le doigt.
+  // En mode cuisine la page est cachée : la compensation attend la fermeture (cookClose rappelle timerSpace).
+  if(document.body.classList.contains("rc-cooking")) return;
+  const prev=RV._timersH||0; RV._timersH=px;
+  if(px!==prev) window.scrollTo({top:Math.max(0, window.scrollY+(px-prev)), behavior:"instant"});
 };
 RV.audio = () => { try{ RV._ac=RV._ac||new (window.AudioContext||window.webkitAudioContext)(); RV._ac.resume?.(); }catch(e){} return RV._ac; };
 RV.ring = t => {

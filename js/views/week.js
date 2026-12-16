@@ -240,7 +240,7 @@ function wkFillHTML(){
     <div class="wk-step">${UI.iconButton("minus",`${label} : moins`,{act:"wkFillStep",id:key+":-1",attrs:val<=min?"disabled":""})}<span class="wk-n">${val}</span>${UI.iconButton("plus",`${label} : plus`,{act:"wkFillStep",id:key+":1",attrs:val>=max?"disabled":""})}</div></div>`;
   return `<p class="wk-set-p">Tes recettes restent en place. Le hasard remplit les places libres avec des recettes qui partagent les mêmes ingrédients.</p>
     <div class="group-body wk-fill">${step("nSh","Shakies",f.nSh,nSh,Week.MAX_SHAKIES)}${step("nCk","Plats",f.nCk,nCk,WEEK_MAX_CK)}</div>
-    <p class="wk-set-note">Seuls les plats sont ajoutés au hasard : ce qui est « À côté » et les desserts ne prennent pas de place.</p>
+    <p class="wk-set-note">Côté plats, seuls les plats principaux comptent : ce qui est « À côté » et les desserts ne prennent pas de place.</p>
     <h3 class="wk-set-h">Budget de la semaine</h3>
     <div class="chips wrap wk-budgets">${wkBudgets(cur,f.budget).map(b=>UI.chip(budgetLabel(b),{on:f.budget===b,act:"wkFillBudget",id:String(b)})).join("")}</div>
     <p class="wk-set-note">${nSh+nCk?`Coût du menu actuel : ${priceSpan(cur,cur,cur)} (ce que tu as déjà à la maison compris). `:""}Si le budget est trop juste, on ajoute moins de recettes.</p>

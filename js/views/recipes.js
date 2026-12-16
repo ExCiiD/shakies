@@ -232,7 +232,7 @@ RV.shBody = r => {
     <div class="rc-sec-head"><h2 class="rc-h" id="rcIngH">Ingrédients</h2><span class="rc-h-note">${r.ing.length}</span></div>
     ${UI.segmented([["3","3 personnes"],["9","6 à 9 personnes"]], String(size), "rcSize", {cls:"rc-size", label:"Pour combien"})}
     <p class="rc-hint">${size===3?"≈ 0,9 L dans le pichet 9 cups. Dans l'ordre où les mettre.":"≈ 1,9 L : le pichet 9 cups rempli jusqu'à la ligne MAX. Dans l'ordre où les mettre."}</p>
-    <ul class="ing rc-list">${ings.map(({x,k})=>RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],mult)}</span> ${esc(x[2])}`,{trail:`<span class="rc-layer">${L[x[3]]}</span>`})).join("")}</ul>
+    <ul class="ing rc-list">${ings.map(({x,k})=>RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],mult)}</span> ${esc(ingName(x[2],qty(x[0],x[1],mult),x[1]))}`,{trail:`<span class="rc-layer">${L[x[3]]}</span>`})).join("")}</ul>
   </section>
   <section class="rc-sec" aria-labelledby="rcStepH">
     <div class="rc-sec-head"><h2 class="rc-h" id="rcStepH">Préparation</h2></div>
@@ -366,7 +366,7 @@ defineView("detail", {
 RV.shareText = r => {
   if(r.n){ const N=RV.people(); return `${r.n}\n\nIngrédients pour ${plural(N,"personne")}\n${RV.ckLines(r,N).map(([it,q])=>`• ${q?q+" ":""}${it}`).join("\n")}\n\nPréparation\n${r.s.map((s,k)=>`${k+1}. ${s}`).join("\n")}\n\nShakies & Foodies`; }
   const size=RV.shSize(), mult=shMult(r,size);
-  return `${r.emoji} ${r.nom}\n${r.desc}\n\nPour ${SH_SIZES[size].label} (pichet 9 cups)\n${RV.shOrder(r).map(({x})=>`• ${qty(x[0],x[1],mult)} ${x[2]}`).join("\n")}\n\nProgramme ${RV.shProg(r)}. ${r.tip}\n\nShakies & Foodies`;
+  return `${r.emoji} ${r.nom}\n${r.desc}\n\nPour ${SH_SIZES[size].label} (pichet 9 cups)\n${RV.shOrder(r).map(({x})=>`• ${qty(x[0],x[1],mult)} ${ingName(x[2],qty(x[0],x[1],mult),x[1])}`).join("\n")}\n\nProgramme ${RV.shProg(r)}. ${r.tip}\n\nShakies & Foodies`;
 };
 RV.share = async r => {
   const text=RV.shareText(r), title=r.n||r.nom;
@@ -444,7 +444,7 @@ RV.cookSteps = r => {
 };
 RV.cookIngRow = (r, k) => {
   if(r.n){ const [it,q]=RV.ckLines(r)[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"")}</span> ${esc(it)}`); }
-  const x=r.ing[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],shMult(r,RV.shSize()))}</span> ${esc(x[2])}`);
+  const x=r.ing[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],shMult(r,RV.shSize()))}</span> ${esc(ingName(x[2],qty(x[0],x[1],shMult(r,RV.shSize())),x[1]))}`);
 };
 RV.cookStepHTML = () => {
   const C=RV.cook, r=RV.recipe(C.id), s=C.steps[C.i];

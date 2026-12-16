@@ -263,3 +263,19 @@ document.addEventListener("error", e=>{
   const img=e.target; if(!img || img.tagName!=="IMG") return;
   if(img.dataset.fallback==="figure") img.closest("figure")?.classList.add("broken"); else img.remove();
 }, true);
+
+/* ---------- accord des ingrédients comptés à la pièce ----------
+   « 2 banane surgelée » → « 2 bananes surgelées ». Seuls les mots avant la première préposition sont accordés
+   (« 2 feuilles de menthe »), les noms propres et les mots déjà au pluriel restent tels quels. */
+const PLURAL_STOP = /^(de|d'|d’|du|des|à|au|aux|en|pour|sans|avec|ou|et|bien|très|\(.*)$/i;
+function pluralWord(w){
+  if(!w || /[sxz]$/i.test(w) || /^[A-ZÉÈ]/.test(w) || /\d/.test(w)) return w;
+  if(/(eau|au|eu)$/i.test(w)) return w+"x";
+  return w+"s";
+}
+function ingName(name, qtyText, u){
+  const n=String(name||""); if(u) return n;
+  const v=parseInt(String(qtyText||""),10); if(!(v>=2)) return n;
+  const words=n.split(" "); let stop=false;
+  return words.map(w=>{ if(stop || PLURAL_STOP.test(w) || /^d['’]/i.test(w)){ stop=true; return w; } return w.split("-").map(pluralWord).join("-"); }).join(" ");
+}

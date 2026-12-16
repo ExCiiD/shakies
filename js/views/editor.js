@@ -272,7 +272,7 @@ function updateDraftUI(){
 ACTIONS.edPeek = el => {
   const r=R.find(x=>x.id===el.dataset.id); if(!r) return;
   openSheet(`<div class="ed-peek"><div class="ed-peek-cup">${cupSVG(r,false)}</div><div><p class="ed-peek-name recipe-title">${esc(r.emoji)} ${esc(r.nom)}</p><p class="muted">${esc(TX[r.t].label)} · ${esc(r.desc)}</p></div></div>
-    <ul class="ed-peek-ing">${r.ing.map(([q,u,n])=>`<li><span class="q">${qty(q,u,1)}</span> ${esc(n)}</li>`).join("")}</ul>
+    <ul class="ed-peek-ing">${r.ing.map(([q,u,n])=>`<li><span class="q">${qty(q,u,1)}</span> ${esc(ingName(n,qty(q,u,1),u))}</li>`).join("")}</ul>
     <div class="ed-confirm-btns ed-peek-btns">${UI.button("Continuer ma recette",{act:"sheetClose",variant:"primary",full:true})}${UI.button("Ouvrir cette fiche",{act:"edPeekOpen",id:r.id,variant:"secondary",full:true})}</div>`, {title:"Recette proche", cls:"ed-peeksheet"});
 };
 ACTIONS.edPeekOpen = el => { const id=el.dataset.id; UI.closeSheet(); setTimeout(()=>edLeave(()=>{ goBack(); open(id); }), 280); };

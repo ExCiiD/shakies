@@ -256,7 +256,26 @@ RV.viewShakie = r => `
   </article>
   ${RV.bar(r.id)}`;
 
-/* Plat */
+/* Plat : quantités pour N personnes (js/qty-engine.js) */
+RV.PPL_KEY = "ckPeople"; // dernier nombre de personnes choisi sur une fiche Foodies
+RV.people = () => { const n=+store.get(RV.PPL_KEY, 0); return QTY.SIZES.includes(n) ? n : 4; };
+// lignes mises à l'échelle : [[nom, quantité, note], …]
+RV.ckLines = (r, N=RV.people()) => { const A=QTY.analyze(r); return r.i.map((_,k)=>{ const x=QTY.scaleLine(r,k,N,A); return [x.name, x.q, x.note||""]; }); };
+RV.pplStepper = N => {
+  const S=QTY.SIZES, i=S.indexOf(N);
+  return `<div class="rc-ppl" role="group" aria-label="Nombre de personnes">
+    ${UI.iconButton("minus","Une personne de moins",{act:"rcPpl",id:"-1",attrs:i<=0?"disabled":""})}
+    <span class="rc-ppl-n" aria-live="polite"><b>${N}</b> ${N>1?"personnes":"personne"}</span>
+    ${UI.iconButton("plus","Une personne de plus",{act:"rcPpl",id:"1",attrs:i>=S.length-1?"disabled":""})}
+  </div>`;
+};
+RV.ckIngs = r => {
+  const N=RV.people(), A=QTY.analyze(r), L=RV.ckLines(r,N), mould=QTY.mouldNote(r,N);
+  return `${RV.pplStepper(N)}
+    <p class="rc-hint rc-base">Recette de base : ${plural(A.base,"personne")} (estimé). <button class="rc-link" data-act="rcPplWhy">Comment ?</button></p>
+    ${mould?`<p class="rc-note">${icon("info",{size:16})}<span>${esc(mould)}</span></p>`:""}
+    <ul class="ing rc-list">${L.map(([item,q,note],k)=>RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"—")}</span> ${esc(item)}${note?`<small class="rc-qnote">${esc(note)}</small>`:""}`)).join("")}</ul>`;
+};
 RV.ckBody = r => {
   const d=CK_DIFF[r.di]?.label||r.di, label=ckShort(r.n);
   return `${RV.facts([["Prépa",ckTime(r.p)],["Cuisson",r.cook?ckTime(r.cook):"—"],["Niveau",esc(d)],["Mode",esc(r.m)]])}
@@ -264,8 +283,7 @@ RV.ckBody = r => {
   <div class="rc-cols">
   <section class="rc-sec" aria-labelledby="rcIngH">
     <div class="rc-sec-head"><h2 class="rc-h" id="rcIngH">Ingrédients</h2><span class="rc-h-note">${r.i.length}</span></div>
-    <ul class="ing rc-list">${r.i.map(([item,q],k)=>RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"—")}</span> ${esc(item)}`)).join("")}</ul>
-    <p class="rc-hint">Quantités de la recette d'origine.</p>
+    <div id="rcIngs">${RV.ckIngs(r)}</div>
   </section>
   <section class="rc-sec" aria-labelledby="rcStepH">
     <div class="rc-sec-head"><h2 class="rc-h" id="rcStepH">Préparation</h2><span class="rc-h-note">${plural(r.s.length,"étape")}</span></div>
@@ -332,7 +350,7 @@ defineView("detail", {
 
 /* ---------- partager ---------- */
 RV.shareText = r => {
-  if(r.n) return `${r.n}\n\nIngrédients\n${r.i.map(([it,q])=>`• ${q?q+" ":""}${it}`).join("\n")}\n\nPréparation\n${r.s.map((s,k)=>`${k+1}. ${s}`).join("\n")}\n\nShakies & Foodies`;
+  if(r.n){ const N=RV.people(); return `${r.n}\n\nIngrédients pour ${plural(N,"personne")}\n${RV.ckLines(r,N).map(([it,q])=>`• ${q?q+" ":""}${it}`).join("\n")}\n\nPréparation\n${r.s.map((s,k)=>`${k+1}. ${s}`).join("\n")}\n\nShakies & Foodies`; }
   const size=RV.shSize(), mult=shMult(r,size);
   return `${r.emoji} ${r.nom}\n${r.desc}\n\nPour ${SH_SIZES[size].label} (pichet 9 cups)\n${RV.shOrder(r).map(({x})=>`• ${qty(x[0],x[1],mult)} ${x[2]}`).join("\n")}\n\nProgramme ${RV.shProg(r)}. ${r.tip}\n\nShakies & Foodies`;
 };
@@ -406,13 +424,13 @@ RV.cookSteps = r => {
     .concat({kind:"done", title:"C'est prêt", tip:r.tip});
 };
 RV.cookIngRow = (r, k) => {
-  if(r.n){ const [it,q]=r.i[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"")}</span> ${esc(it)}`); }
+  if(r.n){ const [it,q]=RV.ckLines(r)[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"")}</span> ${esc(it)}`); }
   const x=r.ing[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],shMult(r,RV.shSize()))}</span> ${esc(x[2])}`);
 };
 RV.cookStepHTML = () => {
   const C=RV.cook, r=RV.recipe(C.id), s=C.steps[C.i];
   let main;
-  if(s.kind==="prep") main=`<p class="rc-cook-lead">Sors tout ce qu'il faut et coche au fur et à mesure.${r.n?"":` Pour <b>${SH_SIZES[RV.shSize()].label}</b>, dans le pichet 9 cups.`}</p>`;
+  if(s.kind==="prep") main=`<p class="rc-cook-lead">Sors tout ce qu'il faut et coche au fur et à mesure.${r.n?` Pour <b>${plural(RV.people(),"personne")}</b>.`:""}${r.n?"":` Pour <b>${SH_SIZES[RV.shSize()].label}</b>, dans le pichet 9 cups.`}</p>`;
   else if(s.kind==="done") main=`<div class="rc-cook-done">${icon("check",{size:40,stroke:2.4})}</div><p class="rc-cook-text">${r.n?"Bon appétit.":"Sers tout de suite, bien frais."}</p>${s.tip?`<div class="tip">${icon("sparkles",{size:18})}<span>${esc(s.tip)}</span></div>`:""}`;
   else main=`<p class="rc-cook-text">${s.html}</p>`;
   const ings=s.ings&&s.ings.length ? `<div class="rc-cook-ings"><h3>${s.kind==="prep"?"Ingrédients":"Dans cette étape"}</h3><ul class="ing rc-list">${s.ings.map(k=>RV.cookIngRow(r,k)).join("")}</ul></div>` : "";
@@ -595,6 +613,30 @@ ACTIONS.rcSize = el => {
   b.innerHTML=RV.shBody(r);
 };
 ACTIONS.size = ACTIONS.rcSize; // ancien nom
+// nombre de personnes d'un plat : ne redessine que la liste des ingrédients
+ACTIONS.rcPpl = el => {
+  const S=QTY.SIZES, i=S.indexOf(RV.people()), n=S[Math.max(0,Math.min(S.length-1,i+(+el.dataset.id)))];
+  store.set(RV.PPL_KEY, n);
+  const r=RV.recipe(state.id), b=$("#rcIngs"); if(!r||!b) return;
+  b.innerHTML=RV.ckIngs(r);
+  const again=b.querySelector(`[data-act="rcPpl"][data-id="${el.dataset.id}"]`);
+  (again && !again.disabled ? again : b.querySelector('[data-act="rcPpl"]:not([disabled])'))?.focus();
+};
+ACTIONS.rcPplWhy = () => {
+  const r=RV.recipe(state.id); if(!r) return;
+  const A=QTY.analyze(r), fx=v=>(Math.round(v*10)/10).toString().replace(".",",");
+  const why=A.why.map(w=>`<li><b>${esc(w.label)}</b>${w.g!=null?` : ${Math.round(w.g)} g`:""}${w.ref?` ÷ ${w.ref}`:""} → ${fx(w.n)}</li>`).join("");
+  openSheet(`<div class="rc-why">
+    <p>Les recettes ne disent pas pour combien elles sont prévues. On l'estime à partir de portions de référence par personne&nbsp;: 90 g de pâtes sèches, 70 g de riz ou de semoule, 60 g de légumineuses sèches, 250 g de pommes de terre, 150 g de viande ou de poisson (200 g à mijoter), 60 g de farine pour les crêpes, une assiette de 400 g…</p>
+    <h3>Pour cette recette : ${plural(A.base,"personne")}</h3><ul>${why}</ul>
+    <p>Avec deux estimations ou plus, on prend leur médiane. Avec une seule, elle compte pour deux tiers et la masse de l'assiette pour un tiers. Arrondi à l'entier.</p>
+    <h3>Comment les quantités changent</h3>
+    <ul><li>Proportionnel pour l'essentiel (féculents, viandes, légumes, liquides, farine, sucre, levure).</li>
+    <li>Sel, épices et herbes sèches : un peu moins que proportionnel (×f<sup>0,75</sup>) ; ail, gingembre, herbes fraîches ×f<sup>0,85</sup> ; sauces fortes ×f<sup>0,9</sup> ; huile de cuisson à la cuillère ×f<sup>0,85</sup>.</li>
+    <li>Eau des pâtes : 1 l pour 100 g, au moins 2 l. Bain de friture : le même, en plus de fournées.</li>
+    <li>Œufs, gousses, pincées à l'unité ; légumes et fruits à la demi-pièce ; grammes arrondis à 1, 5, 10, 25 ou 50 g selon la quantité ; cuillères au quart.</li>
+    <li>Gâteaux et tartes : la taille du moule change.</li></ul></div>`, {title:"Nombre de personnes", cls:"rc-whysheet"});
+};
 ACTIONS.rcCarnetTab = el => { state.carnetTab=el.dataset.id; render(); };
 ACTIONS.rcShare = () => { const r=RV.recipe(state.id); r && RV.share(r); };
 ACTIONS.rcMenu = () => {
@@ -640,8 +682,14 @@ ACTIONS.addMenu = () => {
 ACTIONS.weekAdd = el => {
   const id=el.dataset.id;
   if(!Week.add(id)) return toast(`${Week.MAX_SHAKIES} shakies au plus dans la semaine`);
+  let msg="Ajouté à ma semaine";
+  if(isCK(id) && state.view==="detail" && typeof weekState==="function"){
+    const w=weekState(), N=RV.people();
+    if(N!==weekPeople()){ w.ppl=w.ppl||{}; w.ppl[id]=N; } else if(w.ppl) delete w.ppl[id];
+    saveWeek(); msg+=` · pour ${N}`;
+  }
   RV.afterWeek();
-  toast("Ajouté à ma semaine", {action:"Annuler", onAction:()=>{ Week.remove(id); RV.afterWeek(); }});
+  toast(msg, {action:"Annuler", onAction:()=>{ Week.remove(id); RV.afterWeek(); }});
 };
 ACTIONS.weekRemove = el => {
   const id=el.dataset.id; Week.remove(id); RV.afterWeek();

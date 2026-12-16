@@ -24,7 +24,7 @@ function wkThumb(r, sh){
 function wkMenuRow(id, n, sh){
   const r = sh ? R.find(x=>x.id===id) : ckGet(id); if(!r) return "";
   const name = sh ? r.nom : ckShort(r.n);
-  const sub = sh ? `Shakie · ${TX[r.t]?.label||""}` : `${CK_GROUPS[r.grp]?.[2]||"Plat"} · ${ckTime(r.t)}`;
+  const sub = sh ? `Shakie · ${TX[r.t]?.label||""}` : `${CK_GROUPS[r.grp]?.[2]||"Plat"} · ${ckTime(r.t)} · ${dishPeople(id)} pers.`;
   const full = sh ? state.pick.length>=Week.MAX_SHAKIES : n>=4;
   return `<div class="wk-item">
     <button class="wk-open" data-act="open" data-id="${esc(id)}">${wkThumb(r,sh)}<span class="wk-main"><span class="wk-name">${esc(name)}</span><span class="wk-sub">${esc(sub)}</span></span></button>
@@ -37,6 +37,15 @@ function wkMenuRow(id, n, sh){
       </div>
     </div></div>`;
 }
+// « Nous sommes N » : nombre de personnes des plats de la semaine (quantités et courses, js/qty-engine.js)
+function wkPeopleRow(){
+  const w=weekState(), N=weekPeople(), S=QTY.SIZES, i=S.indexOf(N);
+  const own=Object.keys(w.ppl||{}).filter(id=>state.ckPick.includes(id) && QTY.SIZES.includes(+w.ppl[id]) && +w.ppl[id]!==N).length;
+  return `<div class="wk-ppl"><div class="wk-ppl-txt"><b>Nous sommes ${N}</b><span>${own?`${plural(own,"plat")} avec ${own>1?"leur":"son"} propre nombre · <button class="wk-link" data-act="wkPplAll">Tout mettre à ${N}</button>`:`Quantités des plats et courses calculées pour ${N} personnes`}</span></div>
+    <div class="wk-step" role="group" aria-label="Nombre de personnes : ${N}">
+      ${UI.iconButton("minus","Une personne de moins",{act:"wkPpl",id:"-1",attrs:i<=0?"disabled":""})}<span class="wk-n">${N}</span>${UI.iconButton("plus","Une personne de plus",{act:"wkPpl",id:"1",attrs:i>=S.length-1?"disabled":""})}
+    </div></div>`;
+}
 function wkMenu(){
   const w=weekState(), pc={}; state.pick.forEach(id=>pc[id]=(pc[id]||0)+1);
   const nSh=state.pick.length, nCk=state.ckPick.length;
@@ -44,7 +53,7 @@ function wkMenu(){
     text:"Ajoute des recettes depuis leur fiche, ou laisse le hasard composer un menu qui réutilise les mêmes ingrédients.",
     action:`<div class="wk-empty-acts">${UI.button("Compléter au hasard",{act:"wkFill",icon:"dice"})}${UI.button("Choisir des recettes",{act:"wkPicker",icon:"plus",variant:"secondary"})}</div>`});
   return (nSh?UI.group(Object.keys(pc).map(id=>wkMenuRow(id,pc[id],true)).join(""),{title:`Shakies · ${nSh}`, cls:"wk-menu"}):"")
-    + (nCk?UI.group(state.ckPick.map(id=>wkMenuRow(id,w.ckx[id]||1,false)).join(""),{title:`Plats · ${nCk}`, cls:"wk-menu"}):"")
+    + (nCk?wkPeopleRow()+UI.group(state.ckPick.map(id=>wkMenuRow(id,w.ckx[id]||1,false)).join(""),{title:`Plats · ${nCk}`, cls:"wk-menu"}):"")
     + `<div class="wk-menu-acts">${UI.button("Ajouter une recette",{act:"wkPicker",icon:"plus",variant:"secondary"})}${UI.button("Compléter au hasard",{act:"wkFill",icon:"dice",variant:"secondary"})}</div>`
     + `<p class="wk-foot">${icon("swap",{size:16})}<span>« Changer » propose une recette du même genre, qui réutilise ce que tu achètes déjà.</span></p>`;
 }
@@ -285,6 +294,13 @@ async function doExport(kind){
 
 /* ---------- actions : menu ---------- */
 const wkName = id => Week.isShakie(id) ? R.find(r=>r.id===id)?.nom : ckShort(ckGet(id)?.n||"");
+ACTIONS.wkPpl = el => keepY(()=>{
+  const w=weekState(), S=QTY.SIZES, i=S.indexOf(weekPeople());
+  w.people=S[Math.max(0,Math.min(S.length-1,i+(+el.dataset.id)))]; saveWeek(); render();
+  $(`[data-act="wkPpl"][data-id="${el.dataset.id}"]:not([disabled])`)?.focus();
+});
+ACTIONS.wkPplAll = () => keepY(()=>{ const w=weekState(), old={...(w.ppl||{})}; w.ppl={}; saveWeek(); render();
+  toast("Tous les plats suivent la semaine", {action:"Annuler", onAction:()=>{ weekState().ppl=old; saveWeek(); keepY(render); }}); });
 ACTIONS.wkSeg = el => { WK.seg=el.dataset.id; store.set("wkSeg",WK.seg); render(); window.scrollTo({top:0}); };
 ACTIONS.wkPlus = el => keepY(()=>{
   const id=el.dataset.id, w=weekState();

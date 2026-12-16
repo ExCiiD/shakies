@@ -1,126 +1,334 @@
 /* ============================================================
-   Vues Créer / Modifier (shakie : "create", plat : "ckedit") et Importer ("import").
-   Styles : css/editor.css. Analyse d'un texte importé : en bas de ce fichier.
+   Créer · Modifier · Importer (chantier D).
+   Vues : "create" (shakie), "ckedit" (plat), "import" (lien ou texte).
+   Styles : css/editor.css. Lecture d'un lien et analyse du texte : en bas du fichier.
+
+   Actions publiques (utilisées par Recettes / Fiche) :
+     addMenu  (feuille « + » : créer un shakie, créer un plat, importer)
+     newRecipe, edit, del, revert            (shakies)
+     ckNew, ckedit, ckdel, ckrevert          (plats)
+     impOpen, window.onSharedText            (import, partage depuis l'APK)
+   Les deux éditeurs partagent : héros avec aperçu (gobelet / assiette ou photo), champs groupés,
+   lignes d'ingrédients et d'étapes (ajout, retrait avec Annuler, glisser pour réordonner),
+   barre fixe Annuler / Enregistrer, confirmation douce si on quitte avec des modifications.
    ============================================================ */
+
+/* ==================== Outils communs ==================== */
+const ED_GRIP = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
+const edClean = s => String(s??"").replace(/[<>"&]/g,"").trim();
+const edNumIn = v => parseFloat(String(v).replace(",","."))||0;
+const edQty = q => q===""||q==null ? "" : String(Math.round(q*100)/100).replace(".",",");
+
+// groupe de champs : titre, carte, pied
+function edGroup(title, inner, {aside, foot, cls, id}={}){
+  return `<section class="ed-group${cls?" "+cls:""}"${id?` id="${id}"`:""}>${title?`<div class="ed-ghead"><h2>${title}</h2>${aside||""}</div>`:""}<div class="ed-card">${inner}</div>${foot?`<p class="ed-foot">${foot}</p>`:""}</section>`;
+}
+// ligne « libellé à gauche, contrôle à droite »
+const edRow = (label, control, forId) => `<div class="ed-row"><label class="ed-row-lab"${forId?` for="${forId}"`:""}>${label}</label><div class="ed-row-ctl">${control}</div></div>`;
+const edSelect = (id, act, key, items, cur) =>
+  `<span class="ed-select"><select id="${id}" data-input="${act}" data-k="${key}">${items.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(l)}</option>`).join("")}</select>${icon("chevron-down",{size:16})}</span>`;
+const edError = id => `<p class="ed-err" id="${id}" role="alert" hidden></p>`;
+function edFail(id, msg, focusSel){
+  $$(".ed-err").forEach(e=>{ e.hidden=true; e.textContent=""; });
+  const e=document.getElementById(id); if(!e) return;
+  e.textContent=msg; e.hidden=false;
+  const f=focusSel && app.querySelector(focusSel);
+  (f||e).scrollIntoView({block:"center", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  f && setTimeout(()=>f.focus({preventScroll:true}), 260);
+}
+// bandeau « importé depuis… » et lien source
+function edImportBanner(imp, shakie){
+  if(!imp) return "";
+  return imp.found
+    ? `<div class="tip ed-banner">${icon("sparkles",{size:18})}<span>Recette lue dans la description${imp.platform?` ${imp.platform==="Instagram"||imp.platform==="Facebook"?"d'":"de "}${esc(imp.platform)}`:""}. Vérifie les quantités${shakie?"":" et les étapes"} avant d'enregistrer.</span></div>`
+    : `<div class="warn ed-banner ed-banner-strong">${icon("alert",{size:18})}<span><b>${imp.noDesc?"Description non lue.":"Pas de recette dans la description."}</b> ${imp.url?"Le nom et le lien sont remplis":"Le nom est rempli"} : ajoute les ingrédients et les étapes à la main.</span></div>`;
+}
+function edSourceRow(act, key, val){
+  const ok=/^https?:\/\//i.test(val||"");
+  return `<div class="ed-src">${icon("link",{size:18,cls:"ed-src-ic"})}<input id="ed-src" type="url" inputmode="url" data-input="${act}" data-k="${key}" value="${esc(val||"")}" placeholder="Lien de la vidéo (facultatif)" aria-label="Lien de la vidéo">${ok?`<a class="ed-src-open" href="${esc(val)}" target="_blank" rel="noopener" aria-label="Ouvrir la vidéo">${icon("external",{size:18})}</a>`:""}</div>`;
+}
+// lien source : bouton « ouvrir » seulement si c'est un vrai lien
+function edSrcSync(el){
+  const box=el.closest(".ed-src"), a=box.querySelector(".ed-src-open"), ok=/^https?:\/\/\S+$/i.test(el.value.trim());
+  if(ok && !a) box.insertAdjacentHTML("beforeend", `<a class="ed-src-open" target="_blank" rel="noopener" aria-label="Ouvrir la vidéo">${icon("external",{size:18})}</a>`);
+  if(!ok && a) a.remove();
+  const b=box.querySelector(".ed-src-open"); if(b) b.href=el.value.trim();
+}
+// textarea qui grandit avec son contenu
+function edAutogrow(t){ t.style.height="auto"; t.style.height=t.scrollHeight+2+"px"; }
+
+/* ---------- confirmation en feuille (remplace confirm()) ---------- */
+let edConfirmFn=null;
+function edConfirm({title, text, ok, cancel="Annuler", danger, onOk}){
+  edConfirmFn=onOk;
+  openSheet(`${text?`<p class="ed-confirm-text">${text}</p>`:""}<div class="ed-confirm-btns">
+    ${UI.button(ok,{act:"edConfirmOk",variant:danger?"danger":"primary",full:true})}
+    ${UI.button(cancel,{act:"sheetClose",variant:"secondary",full:true})}</div>`, {title, cls:"ed-confirm"});
+}
+ACTIONS.edConfirmOk = () => { const f=edConfirmFn; edConfirmFn=null; UI.closeSheet(); f && f(); };
+
+/* ---------- feuille « + » de Recettes ---------- */
+ACTIONS.addMenu = () => {
+  openSheet(UI.group(
+      UI.row({title:"Créer un shakie", sub:"Ingrédients, consistance, gobelet", lead:icon("cup"), act:"newRecipe", chevron:true})
+    + UI.row({title:"Créer un plat", sub:"Ingrédients, étapes, photo", lead:icon("plate"), act:"ckNew", chevron:true})
+    + UI.row({title:"Importer", sub:"Lien TikTok, Instagram, Facebook, YouTube ou texte", lead:icon("import"), act:"impOpen", chevron:true})),
+    {title:"Ajouter une recette", cls:"ed-addsheet"});
+};
+
+/* ---------- modifications non enregistrées ---------- */
+const edSig = d => JSON.stringify(d, (k,v)=>k==="_snap"||(k==="c"&&Array.isArray(v))||k==="imp"||k==="warn"?undefined:v);
+function edDraft(){ return state.view==="create" ? state.draft : state.view==="ckedit" ? state.ckdraft : null; }
+function edDirty(){ const d=edDraft(); return !!d && d._snap!==undefined && edSig(d)!==d._snap; }
+function edDrop(){ state.draft=null; state.ckdraft=null; }
+// quitter l'éditeur : si rien n'a changé on part tout de suite, sinon on demande gentiment
+function edLeave(proceed){
+  if(!edDirty()){ if(edDraft()) edDrop(); return proceed(); }
+  edConfirm({title:"Abandonner les modifications ?", text:"Ce que tu as saisi dans cette recette sera perdu.",
+    ok:"Abandonner", cancel:"Continuer à modifier", danger:true, onOk:()=>{ edDrop(); proceed(); }});
+}
+{ // le retour (barre du haut, Android) et les onglets passent par la garde
+  const back=ACTIONS.back, tab=ACTIONS.tab, appBack=window.appBack;
+  ACTIONS.back = (el,ev) => edDraft() ? edLeave(()=>back(el,ev)) : back(el,ev);
+  ACTIONS.tab = (el,ev) => edDraft() ? edLeave(()=>tab(el,ev)) : tab(el,ev);
+  window.appBack = () => {
+    if($("#sheets")?.firstElementChild) return appBack();
+    if(edDraft() && edDirty()){ edLeave(()=>appBack()); return true; }
+    return appBack();
+  };
+  window.addEventListener("beforeunload", e=>{ if(edDirty()){ e.preventDefault(); e.returnValue=""; } });
+}
+ACTIONS.edCancel = () => ACTIONS.back();
+// après l'enregistrement : la fiche remplace l'éditeur (et la fiche ou l'import d'avant)
+function finishEdit(id){
+  while(["detail","import"].includes(state.stack.at(-1)?.view)) state.stack.pop();
+  state.imp=null; state.id=id; state.size=1; replace("detail");
+}
+
+/* ---------- listes éditables : ingrédients et étapes ----------
+   Chaque ligne : <div data-row="i"> dans <div data-list="nom">. Ajouter, retirer (avec Annuler),
+   glisser la poignée (ou flèches haut/bas au clavier) pour réordonner. Pas de re-rendu complet : le focus reste. */
+const ED_LISTS = {
+  "sh-ing":  {arr:()=>state.draft.ing, blank:()=>({q:1,u:"",n:""}), tpl:(x,i)=>shIngRow(x,i), after:()=>updateDraftUI(), what:"Ingrédient"},
+  "ck-ing":  {arr:()=>state.ckdraft.i, blank:()=>({item:"",q:""}), tpl:(x,i)=>ckIngRow(x,i), after:()=>ckUpdateUI(), what:"Ingrédient"},
+  "ck-step": {arr:()=>state.ckdraft.s, blank:()=>"", tpl:(x,i)=>ckStepRow(x,i), after:()=>ckUpdateUI(), what:"Étape"},
+};
+function edListBox(name){ return app.querySelector(`[data-list="${name}"]`); }
+function edRenumber(box){
+  [...box.children].forEach((row,i)=>{ row.dataset.row=i;
+    const n=row.querySelector(".ed-stepnum b"); if(n) n.textContent=i+1;
+    const t=row.querySelector("textarea"); if(t) t.setAttribute("aria-label",`Étape ${i+1}`);
+    const g=row.querySelector(".ed-grip"); if(g) g.setAttribute("aria-label",`Déplacer ${box.dataset.list==="ck-step"?"l'étape "+(i+1):"la ligne "+(i+1)}`); });
+}
+function edListRedraw(name){ const L=ED_LISTS[name], box=edListBox(name); if(!box) return;
+  box.innerHTML=L.arr().map(L.tpl).join(""); box.querySelectorAll("textarea").forEach(edAutogrow); L.after(); }
+const edRowIndex = el => +el.closest("[data-row]").dataset.row;
+ACTIONS.edAdd = el => {
+  const name=el.dataset.id, L=ED_LISTS[name], box=edListBox(name), arr=L.arr();
+  arr.push(L.blank());
+  box.insertAdjacentHTML("beforeend", L.tpl(arr.at(-1), arr.length-1));
+  const row=box.lastElementChild; row.classList.add("ed-in");
+  row.querySelector(".ed-n, textarea").focus();
+  L.after();
+};
+ACTIONS.edDel = el => {
+  const name=el.closest("[data-list]").dataset.list, L=ED_LISTS[name], arr=L.arr(), i=edRowIndex(el), row=el.closest("[data-row]");
+  const [gone]=arr.splice(i,1);
+  const done=()=>{ row.remove(); edRenumber(edListBox(name)); L.after(); };
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) done();
+  else { row.style.height=row.offsetHeight+"px"; row.classList.add("ed-out"); requestAnimationFrame(()=>{ row.style.height="0px"; }); setTimeout(done,200); }
+  const empty = typeof gone==="string" ? !gone.trim() : !(gone.n||gone.item||"").trim();
+  if(!empty) toast(`${L.what} retiré${L.what==="Étape"?"e":""}`, {action:"Annuler", onAction:()=>{ if(!edListBox(name)) return; L.arr().splice(i,0,gone); edListRedraw(name); }});
+};
+function edMove(row, dir){
+  const box=row.parentElement, name=box.dataset.list, arr=ED_LISTS[name].arr(), i=+row.dataset.row, j=i+dir;
+  if(j<0 || j>=arr.length) return false;
+  [arr[i],arr[j]]=[arr[j],arr[i]];
+  const other=box.children[j], top0=other.getBoundingClientRect().top;
+  dir<0 ? box.insertBefore(row, other) : box.insertBefore(other, row);
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches && other.animate){
+    const d=top0-other.getBoundingClientRect().top;
+    other.animate([{transform:`translateY(${d}px)`},{transform:"none"}],{duration:180,easing:"cubic-bezier(.2,.8,.2,1)"});
+  }
+  edRenumber(box); return true;
+}
+// glisser la poignée
+document.addEventListener("pointerdown", e=>{
+  const g=e.target.closest(".ed-grip"); if(!g || e.button>0) return;
+  const row=g.closest("[data-row]"), box=row.parentElement; e.preventDefault();
+  try{ g.setPointerCapture(e.pointerId); }catch(_){}
+  row.classList.add("ed-drag"); let moved=false;
+  const move=ev=>{
+    const prev=row.previousElementSibling, next=row.nextElementSibling;
+    if(prev && ev.clientY < prev.getBoundingClientRect().top + prev.offsetHeight/2) moved=edMove(row,-1)||moved;
+    else if(next && ev.clientY > next.getBoundingClientRect().top + next.offsetHeight/2) moved=edMove(row,1)||moved;
+    // défilement auto près des bords
+    if(ev.clientY < 90) scrollBy(0,-8); else if(ev.clientY > innerHeight-150) scrollBy(0,8);
+  };
+  const up=()=>{ row.classList.remove("ed-drag"); g.removeEventListener("pointermove",move); g.removeEventListener("pointerup",up); g.removeEventListener("pointercancel",up);
+    if(moved) ED_LISTS[box.dataset.list].after(); };
+  g.addEventListener("pointermove",move); g.addEventListener("pointerup",up); g.addEventListener("pointercancel",up);
+});
+document.addEventListener("keydown", e=>{
+  const g=e.target.closest?.(".ed-grip"); if(!g || (e.key!=="ArrowUp" && e.key!=="ArrowDown")) return;
+  e.preventDefault(); const row=g.closest("[data-row]");
+  if(edMove(row, e.key==="ArrowUp"?-1:1)){ g.focus(); ED_LISTS[row.parentElement.dataset.list].after(); }
+});
+// coller une liste entière dans un champ d'ingrédient : une ligne par ingrédient
+document.addEventListener("paste", e=>{
+  const inp=e.target.closest?.('[data-list="sh-ing"] .ed-n, [data-list="ck-ing"] .ed-n'); if(!inp) return;
+  const txt=(e.clipboardData||window.clipboardData)?.getData("text")||"";
+  const lines=txt.split(/\r?\n/).map(s=>s.trim()).filter(Boolean); if(lines.length<2) return;
+  e.preventDefault();
+  const name=inp.closest("[data-list]").dataset.list, arr=ED_LISTS[name].arr(), i=edRowIndex(inp);
+  const parsed=parseRecipeText("Ingrédients\n"+lines.join("\n"),"").ing; if(!parsed.length) return;
+  const rows = name==="sh-ing" ? parsed.map(x=>{ const [q,u]=x.qn?toShakieUnit(x.qn,x.u):[1,""]; return {q,u,n:x.item}; }) : parsed.map(x=>({item:x.item,q:x.q}));
+  const cur=arr[i], curEmpty=!(cur.n||cur.item||"").trim();
+  arr.splice(i, curEmpty?1:0, ...rows);
+  edListRedraw(name); toast(`${plural(rows.length,"ingrédient")} ajoutés`);
+});
 
 /* ==================== Shakie : créer / modifier ==================== */
 function newDraft(){ return {nom:"",emoji:"🥤",emojiAuto:true,desc:"",tip:"",t:"cremeux",tAuto:true,tags:[],tagsAuto:true,
   ing:[{q:1,u:"",n:""},{q:150,u:"ml",n:""},{q:4,u:"",n:"glaçons"}]}; }
 function draftIng(d){ return d.ing.filter(x=>x.n.trim()).map(x=>[x.q||1,x.u,x.n.trim(),guessLayer(x.n,x.u)]); }
-
+let ED_NAMES=null; // noms d'ingrédients connus (suggestions)
+function shIngRow(x,i){
+  return `<div class="ed-line ed-ing-sh" data-row="${i}">
+    <button type="button" class="ed-grip" aria-label="Déplacer la ligne ${i+1}" title="Glisser pour déplacer">${ED_GRIP}</button>
+    <input class="ed-n" data-input="draftRow" data-k="n" list="ingList" value="${esc(x.n)}" placeholder="Ingrédient" aria-label="Ingrédient" autocomplete="off">
+    <input class="ed-q" data-input="draftRow" data-k="q" inputmode="decimal" value="${edQty(x.q)}" aria-label="Quantité" autocomplete="off">
+    <span class="ed-select ed-u"><select data-input="draftRow" data-k="u" aria-label="Unité">${UNITS.map(u=>`<option value="${u}" ${u===x.u?"selected":""}>${u||"pièce"}</option>`).join("")}</select>${icon("chevron-down",{size:14})}</span>
+    <button type="button" class="ed-del" data-act="edDel" aria-label="Retirer cet ingrédient">${icon("close",{size:18})}</button></div>`;
+}
 function viewCreate(){
-  const d=state.draft, names=[...new Set(R.flatMap(r=>r.ing.map(i=>i[2])))].sort();
-  const allTags=[...new Set(R.flatMap(r=>r.tags))];
+  const d=state.draft, editing=!!d.id, r=editing && R.find(x=>x.id===d.id);
+  ED_NAMES = ED_NAMES || [...new Set(R.flatMap(r=>r.ing.map(i=>i[2])))].sort((a,b)=>a.localeCompare(b,"fr"));
+  const allTags=[...new Set(R.flatMap(r=>r.tags))].filter(t=>t!=="perso");
   return `
-  ${UI.largeTitle(d.id?"Modifier ma recette":"Nouvelle recette")}
-  <section class="panel">
-    <label class="fl">Nom du shakie<input data-input="draftField" data-f="nom" value="${esc(d.nom)}" placeholder="ex : Mon Tropical Maison" maxlength="40"></label>
-    <label class="fl">Description <span class="muted">(facultatif)</span><input data-input="draftField" data-f="desc" value="${esc(d.desc)}" placeholder="En une phrase…" maxlength="90"></label>
-    <label class="fl">Lien de la vidéo <span class="muted">(facultatif)</span><input data-input="draftField" data-f="src" value="${esc(d.src||"")}" placeholder="https://…"></label>
-  </section>
-  <section class="panel">
-    <h3>Ingrédients <span class="h-note">pour 1 gobelet 700 ml</span></h3>
-    ${d.ing.map((x,i)=>`<div class="irow">
-      <input data-input="draftRow" data-row="${i}" data-k="q" type="number" inputmode="decimal" step="any" min="0" value="${x.q}" aria-label="Quantité">
-      <select data-input="draftRow" data-row="${i}" data-k="u" aria-label="Unité">${UNITS.map(u=>`<option value="${u}" ${u===x.u?"selected":""}>${u||"pièce"}</option>`).join("")}</select>
-      <input data-input="draftRow" data-row="${i}" data-k="n" list="ingList" value="${esc(x.n)}" placeholder="ex : banane" aria-label="Ingrédient">
-      ${UI.iconButton("close","Retirer l'ingrédient",{act:"delRow",id:i,cls:"iconbtn-sm"})}</div>`).join("")}
-    <datalist id="ingList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
-    ${UI.chip("Ajouter un ingrédient",{act:"addRow",icon:"plus"})}
-    <p class="muted small">L'ordre de remplissage du gobelet sera calculé automatiquement.</p>
-  </section>
-  <section class="panel"><label class="fl" style="margin:0">Astuce <span class="muted">(facultatif)</span><input data-input="draftField" data-f="tip" value="${esc(d.tip)}" maxlength="120"></label></section>
-  <section class="panel">
-    <h3>Type de shakie</h3>
-    <div class="tprev">
-      <div class="cupwrap" id="pcup"></div>
-      <div style="flex:1;min-width:0">
-        <select data-input="draftField" data-f="t" class="tsel" aria-label="Consistance">${Object.entries(TX).map(([k,v])=>`<option value="${k}" ${k===d.t?"selected":""}>${v.label}</option>`).join("")}</select>
-        <div class="auto" id="tAuto">${d.tAuto?"Détecté automatiquement":"Choisi par toi"}</div>
-        <div class="auto muted" id="bAuto"></div>
-        <label class="fl">Emoji<input data-input="draftField" data-f="emoji" value="${esc(d.emoji)}" maxlength="4" class="emoji-in"></label>
-      </div>
+  ${UI.largeTitle(editing?"Modifier le shakie":"Nouveau shakie")}
+  ${edImportBanner(d.imp, true)}
+  ${r && !r.custom ? `<p class="ed-note">${icon("info",{size:16})}<span>Recette d'origine : tes changements sont gardés à part. Tu pourras toujours revenir à la version d'origine.</span></p>`:""}
+  <div class="ed-hero">
+    <div class="ed-scene" id="edScene"><div class="cupwrap" id="pcup"></div></div>
+    <div class="ed-hero-side">
+      <label class="ed-title-field"><span class="ed-sr">Nom du shakie</span>
+        <input class="ed-title-in recipe-title" data-input="draftField" data-f="nom" value="${esc(d.nom)}" placeholder="Nom du shakie" maxlength="40" autocomplete="off"></label>
+      ${edError("err-name")}
+      <p class="ed-meta" id="edMeta"></p>
     </div>
-    <div class="chips wrap" id="tagChips">${allTags.map(t=>UI.chip(t,{on:d.tags.includes(t),act:"tagToggle",id:t})).join("")}</div>
-    <div id="dup"></div>
-  </section>
-  <div class="err" id="formErr" role="alert"></div>
-  ${UI.actionBar(UI.button("Enregistrer ma recette",{act:"saveRecipe",icon:"check",full:true}))}`;
+  </div>
+  ${edGroup(`Ingrédients`, `<div class="ed-list" data-list="sh-ing">${d.ing.map(shIngRow).join("")}</div>
+      <button type="button" class="ed-addrow" data-act="edAdd" data-id="sh-ing">${icon("plus",{size:20})}<span>Ajouter un ingrédient</span></button>`,
+    {aside:`<span class="ed-gnote">pour 1 gobelet 700 ml</span>`, foot:"L'ordre de remplissage du gobelet est calculé tout seul. Tu peux coller une liste entière dans un champ."})}
+  ${edError("err-ing")}
+  <datalist id="ingList">${ED_NAMES.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  <div id="dup" aria-live="polite"></div>
+  ${edGroup("Consistance", `<div class="ed-pad"><div class="chips wrap ed-chips" id="txChips">
+      ${UI.chip("Auto",{on:d.tAuto,act:"draftTx",id:"auto",icon:"sparkles"})}
+      ${Object.entries(TX).map(([k,v])=>UI.chip(v.label,{on:!d.tAuto&&d.t===k,act:"draftTx",id:k})).join("")}</div>
+      <p class="ed-hint" id="tAuto"></p></div>`)}
+  ${edGroup("Goûts", `<div class="ed-pad"><div class="chips wrap ed-chips" id="tagChips">${allTags.map(t=>UI.chip(t,{on:d.tags.includes(t),act:"tagToggle",id:t})).join("")}</div>
+      <p class="ed-hint">${d.tagsAuto?"Choisis automatiquement d'après les ingrédients. Touche pour changer.":"Choisis par toi."}</p></div>`)}
+  ${edGroup("Détails",
+      edRow("Emoji", `<input id="ed-emoji" class="ed-emoji" data-input="draftField" data-f="emoji" value="${esc(d.emoji)}" maxlength="4" aria-label="Emoji">`, "ed-emoji")
+    + `<div class="ed-row ed-row-full"><input data-input="draftField" data-f="desc" value="${esc(d.desc)}" placeholder="Description en une phrase (facultatif)" maxlength="90" aria-label="Description"></div>`
+    + `<div class="ed-row ed-row-full"><input data-input="draftField" data-f="tip" value="${esc(d.tip)}" placeholder="Astuce (facultatif)" maxlength="120" aria-label="Astuce"></div>`
+    + edSourceRow("draftField","src",d.src))}
+  ${r && r.edited ? edGroup("", UI.row({title:"Revenir à la recette d'origine", lead:icon("undo"), act:"revert", id:r.id}), {cls:"ed-danger-group"}) : ""}
+  ${editing && r && r.custom ? edGroup("", UI.row({title:"Supprimer ce shakie", lead:icon("trash"), act:"del", id:r.id}), {cls:"ed-danger-group"}) : ""}
+  ${UI.actionBar(UI.button("Annuler",{act:"edCancel",variant:"secondary"}) + UI.button("Enregistrer",{act:"saveRecipe",variant:"accent",icon:"check"}))}`;
 }
 let lastPrev="";
 function updateDraftUI(){
-  const d=state.draft, ing=draftIng(d), an=analyse(ing);
-  if(d.tAuto){ d.t=an.t; const s=$('select[data-f="t"]'); if(s) s.value=d.t; }
-  if(d.emojiAuto){ d.emoji=an.emoji; const e=$('input[data-f="emoji"]'); if(e) e.value=d.emoji; }
-  if(d.tagsAuto){ d.tags=an.tags; }
+  const d=state.draft; if(!d) return;
+  const ing=draftIng(d), an=analyse(ing);
+  if(d.tAuto) d.t=an.t;
+  if(d.emojiAuto){ d.emoji=an.emoji; const e=$("#ed-emoji"); if(e && document.activeElement!==e) e.value=d.emoji; }
+  if(d.tagsAuto) d.tags=an.tags;
   d.c=an.c;
-  const ta=$("#tAuto"); if(ta) ta.textContent=d.tAuto?"Détecté automatiquement":"Choisi par toi";
-  const ba=$("#bAuto"); if(ba){ const b=BASES[baseOf({custom:true,ing:draftIng(d)})]; ba.textContent="Base : "+b.label; }
-  document.querySelectorAll('#tagChips [data-act="tagToggle"]').forEach(b=>{ const on=d.tags.includes(b.dataset.id); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
+  const base=BASES[baseOf({custom:true,ing})];
+  const meta=$("#edMeta"); if(meta) meta.innerHTML=`${esc(d.emoji)} ${esc(TX[d.t].label)}${base?` · ${esc(base.label)}`:""} · ${plural(ing.length,"ingrédient")}`;
+  const ta=$("#tAuto"); if(ta) ta.textContent = d.tAuto ? `Détectée d'après les ingrédients : ${TX[d.t].label.toLowerCase()}.` : "Choisie par toi.";
+  $$('#txChips .chip').forEach(b=>{ const on=b.dataset.id==="auto"?d.tAuto:(!d.tAuto&&b.dataset.id===d.t); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
+  $$('#tagChips .chip').forEach(b=>{ const on=d.tags.includes(b.dataset.id); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
+  const sc=$("#edScene"); if(sc){ sc.style.setProperty("--c0",d.c[0]); sc.style.setProperty("--c1",d.c[1]); }
   const sig=d.t+d.c.join(); const pc=$("#pcup");
   if(pc && sig!==lastPrev){ lastPrev=sig; pc.innerHTML=cupSVG({id:"prev",nom:d.nom||"ma recette",t:d.t,c:d.c}); }
   const sim=findSimilar(ing,d.id), box=$("#dup");
   if(box) box.innerHTML = !sim ? "" : sim.j>=.999
-    ? `<div class="dup same">${icon("alert",{size:18})}<span>Cette recette existe déjà : <b>${sim.r.emoji} ${esc(sim.r.nom)}</b> a exactement les mêmes ingrédients.</span>${UI.button("Voir",{act:"open",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`
-    : `<div class="dup near">${icon("info",{size:18})}<span>Ça ressemble beaucoup à <b>${sim.r.emoji} ${esc(sim.r.nom)}</b> (${Math.round(sim.j*100)} % d'ingrédients en commun).</span>${UI.button("Voir",{act:"open",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`;
+    ? `<div class="ed-dup same">${icon("alert",{size:18})}<span><b>Ce shakie existe déjà.</b> ${sim.r.emoji} ${esc(sim.r.nom)} a exactement les mêmes ingrédients.</span>${UI.button("Voir",{act:"edPeek",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`
+    : `<div class="ed-dup near">${icon("info",{size:18})}<span>Ressemble à ${sim.r.emoji} <b>${esc(sim.r.nom)}</b> (${Math.round(sim.j*100)} % d'ingrédients en commun).</span>${UI.button("Voir",{act:"edPeek",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`;
 }
-// après l'enregistrement : la fiche remplace l'éditeur (et la fiche d'avant, si on venait d'elle)
-function finishEdit(id){
-  if(state.stack.at(-1)?.view==="detail") state.stack.pop();
-  state.id=id; state.size=1; replace("detail");
-}
+// aperçu d'un doublon sans quitter l'éditeur
+ACTIONS.edPeek = el => {
+  const r=R.find(x=>x.id===el.dataset.id); if(!r) return;
+  openSheet(`<div class="ed-peek"><div class="ed-peek-cup">${cupSVG(r,false)}</div><div><p class="ed-peek-name recipe-title">${r.emoji} ${esc(r.nom)}</p><p class="muted">${esc(TX[r.t].label)} · ${esc(r.desc)}</p></div></div>
+    <ul class="ed-peek-ing">${r.ing.map(([q,u,n])=>`<li><span class="q">${qty(q,u,1)}</span> ${esc(n)}</li>`).join("")}</ul>
+    <div class="ed-confirm-btns ed-peek-btns">${UI.button("Continuer ma recette",{act:"sheetClose",variant:"primary",full:true})}${UI.button("Ouvrir cette fiche",{act:"edPeekOpen",id:r.id,variant:"secondary",full:true})}</div>`, {title:"Recette proche", cls:"ed-peeksheet"});
+};
+ACTIONS.edPeekOpen = el => { const id=el.dataset.id; UI.closeSheet(); setTimeout(()=>edLeave(()=>{ goBack(); open(id); }), 280); };
 function saveRecipe(){
-  const d=state.draft, ing=draftIng(d), err=$("#formErr");
-  if(!d.nom.trim()) return err.textContent="Donne un nom à ton shakie.";
-  if(ing.length<2) return err.textContent="Ajoute au moins 2 ingrédients.";
+  const d=state.draft, ing=draftIng(d);
+  if(!d.nom.trim()) return edFail("err-name","Donne un nom à ton shakie.",".ed-title-in");
+  if(ing.length<2) return edFail("err-ing","Ajoute au moins 2 ingrédients.",'[data-list="sh-ing"] .ed-n');
   const sim=findSimilar(ing,d.id);
-  if(sim && sim.j>=.999 && !confirm(`Cette recette existe déjà (${sim.r.nom}). L'enregistrer quand même ?`)) return;
-  const an=analyse(ing), cl=s=>String(s).replace(/[<>"&]/g,"").trim();
+  if(sim && sim.j>=.999 && !d._dupOk){
+    return edConfirm({title:"Ce shakie existe déjà", text:`« ${esc(sim.r.nom)} » a exactement les mêmes ingrédients. L'enregistrer quand même ?`,
+      ok:"Enregistrer quand même", onOk:()=>{ d._dupOk=true; saveRecipe(); }});
+  }
+  const an=analyse(ing), cl=edClean;
   const prev=d.id && R.find(x=>x.id===d.id), builtin=!!(prev && !prev.custom);
   const r={id:d.id||"perso-"+Date.now().toString(36), nom:cl(d.nom), emoji:cl(d.emoji)||an.emoji, c:an.c, t:d.t,
     tags:d.tags.length?d.tags:["perso"], desc:cl(d.desc)||"Ma recette maison.", ing:ing.map(([q,u,n,l])=>[q,u,cl(n),l]),
-    tip:cl(d.tip)||"Recette maison : ajuste les quantités à ton goût.", src:d.src||undefined, custom:!builtin};
+    tip:cl(d.tip)||"Recette maison : ajuste les quantités à ton goût.", src:cl(d.src)||undefined, custom:!builtin};
   const i=R.findIndex(x=>x.id===r.id);
   if(builtin){ // recette d'origine modifiée : enregistrée à part, l'original reste disponible
     if(!SH_ORIG[r.id]) SH_ORIG[r.id]=prev;
     const e=store.get("shedits",{}); e[r.id]={...r}; store.set("shedits",e); r.edited=true; R[i]=r;
   } else { if(i>=0) R[i]=r; else R.push(r); saveCustom(); }
-  delete NEED[r.id];
+  delete NEED[r.id]; ED_NAMES=null;
   state.draft=null; if(!builtin) state.filter="perso";
   finishEdit(r.id);
-  toast("Recette enregistrée");
+  toast("Shakie enregistré");
 }
 function editRecipe(id){
-  const r=R.find(x=>x.id===id);
+  const r=R.find(x=>x.id===id); if(!r) return;
   state.draft={id, nom:r.nom, emoji:r.emoji, emojiAuto:false, desc:r.desc, tip:r.tip, t:r.t, tAuto:false, tags:[...r.tags], tagsAuto:false,
     ing:r.ing.map(([q,u,n])=>({q,u,n})), src:r.src};
   push("create");
 }
 function deleteRecipe(id){
-  const r=R.find(x=>x.id===id);
-  if(!confirm(`Supprimer « ${r.nom} » ? Cette action est définitive.`)) return;
-  R.splice(R.indexOf(r),1); favs.delete(id); store.set("favs",[...favs]);
-  state.pick=state.pick.filter(x=>x!==id); store.set("pick",state.pick);
-  if(state.randomId===id) state.randomId=null;
-  saveCustom(); go("recipes"); toast("Recette supprimée");
+  const r=R.find(x=>x.id===id); if(!r) return;
+  edConfirm({title:"Supprimer ce shakie ?", text:`« ${esc(r.nom)} » sera supprimé définitivement de tes recettes.`, ok:"Supprimer", danger:true, onOk:()=>{
+    R.splice(R.indexOf(r),1); favs.delete(id); store.set("favs",[...favs]);
+    state.pick=state.pick.filter(x=>x!==id); store.set("pick",state.pick);
+    if(state.randomId===id) state.randomId=null;
+    saveCustom(); edDrop(); go("recipes"); toast("Shakie supprimé");
+  }});
 }
 defineView("create", {
   sub:true, backLabel:"Annuler", largeTitle:true,
-  title: () => state.draft?.id ? "Modifier ma recette" : "Nouvelle recette",
+  title: () => state.draft?.id ? "Modifier le shakie" : "Nouveau shakie",
   render: () => { if(!state.draft) state.draft=newDraft(); return viewCreate(); },
-  mount: () => { lastPrev=""; updateDraftUI(); },
+  mount: () => { lastPrev=""; updateDraftUI(); const d=state.draft; if(d._snap===undefined) d._snap = d.imp ? "" : edSig(d); },
 });
 ACTIONS.newRecipe = () => { state.draft=newDraft(); push("create"); };
-ACTIONS.draftField = el => { const d=state.draft, f=el.dataset.f; d[f]=el.value; if(f==="t") d.tAuto=false; if(f==="emoji") d.emojiAuto=false; updateDraftUI(); };
-ACTIONS.draftRow = el => { const x=state.draft.ing[+el.dataset.row], k=el.dataset.k;
-  x[k] = k==="q" ? (parseFloat(String(el.value).replace(",","."))||0) : el.value; updateDraftUI(); };
-ACTIONS.addRow = () => { state.draft.ing.push({q:1,u:"",n:""}); keepY(render); const ins=app.querySelectorAll('[data-k="n"]'); ins[ins.length-1]?.focus(); };
-ACTIONS.delRow = el => { state.draft.ing.splice(+el.dataset.id,1); keepY(render); };
-ACTIONS.tagToggle = el => { const d=state.draft, g=el.dataset.id; d.tagsAuto=false; d.tags=d.tags.includes(g)?d.tags.filter(x=>x!==g):[...d.tags,g]; updateDraftUI(); };
+ACTIONS.draftField = el => { const d=state.draft, f=el.dataset.f||el.dataset.k; d[f]=el.value; if(f==="emoji") d.emojiAuto=!el.value.trim();
+  if(f==="nom") $$(".ed-err").forEach(e=>e.hidden=true);
+  if(f==="src") edSrcSync(el);
+  updateDraftUI(); };
+ACTIONS.draftRow = el => { const x=state.draft.ing[edRowIndex(el)], k=el.dataset.k;
+  x[k] = k==="q" ? edNumIn(el.value) : el.value; if(k==="n") $$(".ed-err").forEach(e=>e.hidden=true); updateDraftUI(); };
+ACTIONS.draftTx = el => { const d=state.draft, k=el.dataset.id; if(k==="auto") d.tAuto=true; else { d.tAuto=false; d.t=k; } updateDraftUI(); };
+ACTIONS.tagToggle = el => { const d=state.draft, g=el.dataset.id; d.tagsAuto=false; d.tags=d.tags.includes(g)?d.tags.filter(x=>x!==g):[...d.tags,g];
+  const h=el.closest(".ed-pad")?.querySelector(".ed-hint"); if(h) h.textContent="Choisis par toi."; updateDraftUI(); };
 ACTIONS.saveRecipe = () => saveRecipe();
 ACTIONS.edit = el => editRecipe(el.dataset.id);
 ACTIONS.del = el => deleteRecipe(el.dataset.id);
-ACTIONS.revert = el => { if(confirm("Revenir à la recette d’origine ? Tes modifications seront perdues.")){ revertShakie(el.dataset.id); toast("Recette d'origine rétablie"); } };
+ACTIONS.revert = el => { const id=el.dataset.id, fromEditor=state.view==="create";
+  edConfirm({title:"Revenir à la recette d'origine ?", text:"Tes modifications de ce shakie seront effacées.", ok:"Revenir à l'origine", danger:true, onOk:()=>{
+    revertShakie(id); if(fromEditor){ state.draft=null; finishEdit(id); } toast("Recette d'origine rétablie"); }}); };
 
 /* ==================== Plat : créer / modifier ==================== */
 const GRP_TY = {plat:"Meal", snack:"Snack", sucre:"Dessert", accomp:"Side", sauce:"Sauce"};
@@ -129,54 +337,104 @@ const COOK_MODES = ["Four","Poêle & gril","Wok","Casserole","Mijoté","Vapeur",
 function ckNewDraft(){ return {n:"", grp:"plat", cu:"Français", di:"Rapide/Facile", p:15, c:20, m:"Poêle & gril", mr:"", op:false,
   i:[{item:"",q:""},{item:"",q:""},{item:"",q:""}], s:[""], src:"", photo:""}; }
 function ckEditRecipe(id){
-  const r=ckGet(id);
-  state.ckdraft={id, n:r.n, grp:r.grp, cu:r.cu, di:r.di, p:r.p, c:r.cook, m:r.m, mr:r.mr, op:!!r.op,
+  const r=ckGet(id); if(!r) return;
+  state.ckdraft={id, n:r.n, grp:r.grp, cu:r.cu, di:r.di, p:r.p, c:r.cook, m:COOK_MODES.includes(r.m)?r.m:"Poêle & gril", mr:r.mr===r.m?"":(r.mr||""), op:!!r.op,
     i:r.i.map(([item,q])=>({item,q})), s:[...r.s], src:r.src||"", photo:r.photo||"", builtin:!r.custom};
   push("ckedit");
 }
+// recette « décorée » pour l'aperçu (mêmes règles que ckData : emoji, couleurs, type d'illustration)
+function ckPreviewRec(d){
+  const ty=GRP_TY[d.grp]||"Meal", n=d.n||"", ingTxt=d.i.map(x=>x.item).join(" ");
+  const emoji=(CK_EMO.find(([re])=>re.test(n))||[0,CK_TYPES[ty]?.icon||"🍽️"])[1];
+  const c=(CK_FOOD.find(([re])=>re.test(n))||CK_FOOD.find(([re])=>re.test(ingTxt))||[0,null])[1] || (CK_CUISINES[d.cu]||CK_CUISINES.Autre).c;
+  const kind = /soupe|velout|ramen|ph[ởo]\b|laksa|bouillon|congee|pozole|miso|tom yum|tom kha|minestrone|gaspacho|gazpacho|bouillabaisse|borscht/i.test(n) ? "soupe"
+    : ty==="Sauce" ? "bocal"
+    : ty==="Dessert" ? (/mousse|cr[eè]me|panna|pudding|riz au lait|sago|tiramisu|sorbet|glace|verrine|chia|mochi/i.test(n) ? "coupe" : "dessert")
+    : ty==="Snack" ? (/gyoza|wonton|dim sum|siu mai|bao|dumpling/i.test(n) ? "vapeur" : "planche") : "assiette";
+  const cls=ckClassify({n:n||"Plat", i:d.i.filter(x=>x.item.trim()).map(x=>[x.item,x.q]), ty, grpSel:d.grp});
+  return {id:d.id||"ckprev", n, cu:d.cu, ty, emoji, c, kind, ...cls, cook:+d.c||0, p:+d.p||0};
+}
+let ckLastPrev="", ED_CKNAMES=null;
+function ckIngRow(x,i){
+  return `<div class="ed-line ed-ing-ck" data-row="${i}">
+    <button type="button" class="ed-grip" aria-label="Déplacer la ligne ${i+1}" title="Glisser pour déplacer">${ED_GRIP}</button>
+    <input class="ed-q" data-input="ckRow" data-k="q" value="${esc(x.q)}" placeholder="200 g" aria-label="Quantité" autocomplete="off">
+    <input class="ed-n" data-input="ckRow" data-k="item" list="ckIngList" value="${esc(x.item)}" placeholder="Ingrédient" aria-label="Ingrédient" autocomplete="off">
+    <button type="button" class="ed-del" data-act="edDel" aria-label="Retirer cet ingrédient">${icon("close",{size:18})}</button></div>`;
+}
+function ckStepRow(x,i){
+  return `<div class="ed-line ed-step" data-row="${i}">
+    <button type="button" class="ed-grip ed-stepnum" aria-label="Déplacer l'étape ${i+1}" title="Glisser pour déplacer"><b>${i+1}</b></button>
+    <textarea data-input="ckStep" rows="2" placeholder="Décris l'étape…" aria-label="Étape ${i+1}">${esc(x)}</textarea>
+    <button type="button" class="ed-del" data-act="edDel" aria-label="Retirer cette étape">${icon("close",{size:18})}</button></div>`;
+}
+function ckNudger(key, val, label){
+  return `<div class="ed-nudge"><button type="button" class="iconbtn iconbtn-sm" data-act="ckNudge" data-id="${key}:-5" aria-label="${label} : moins 5 minutes">${icon("minus",{size:18})}</button>
+    <label class="ed-nudge-val"><input id="ed-${key}" data-input="ckField" data-ck="${key}" inputmode="numeric" value="${esc(val)}" aria-label="${label} en minutes"><span>min</span></label>
+    <button type="button" class="iconbtn iconbtn-sm" data-act="ckNudge" data-id="${key}:5" aria-label="${label} : plus 5 minutes">${icon("plus",{size:18})}</button></div>`;
+}
+function ckSceneInner(d){
+  const ph=d.photo || (d.id && ckPhoto({id:d.id}));
+  const btns = `<div class="ed-photo-btns">
+      <label class="btn btn-secondary btn-sm ed-photo-btn">${icon("camera",{size:18})}<span>${ph?"Changer la photo":"Ajouter une photo"}</span><input type="file" accept="image/*" data-change="ckPhoto" hidden></label>
+      ${d.photo?UI.button("",{act:"ckDelPhoto",variant:"secondary",size:"sm",icon:"trash",cls:"ed-photo-del",attrs:'aria-label="Retirer ma photo"'}):""}</div>`;
+  return ph
+    ? `<img class="ed-photo" src="${ph}" alt="" onerror="this.remove()">${d.photo?`<span class="ed-photo-tag">Ta photo</span>`:""}${btns}`
+    : `<div class="cupwrap ed-plate" id="pplate"></div>${btns}`;
+}
 function ckEditorView(){
-  const d=state.ckdraft, opt=(v,cur,lab)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(lab||v)}</option>`;
+  const d=state.ckdraft, editing=!!d.id, r=editing && ckGet(d.id);
+  if(!ED_CKNAMES){ const cnt={}; ckData().forEach(x=>x.i.forEach(([it])=>{ const k=it.trim(); if(k.length<40) cnt[k]=(cnt[k]||0)+1; }));
+    ED_CKNAMES=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,400).map(x=>x[0]).sort((a,b)=>a.localeCompare(b,"fr")); }
   return `
-  ${UI.largeTitle(d.id?"Modifier la recette":"Nouvelle recette")}
-  ${d.builtin?`<p class="muted small">C'est une recette d'origine : tes changements sont enregistrés à part, tu pourras revenir à la version d'origine.</p>`:""}
-  ${d.warn?`<div class="warn">${icon("alert",{size:18})}<span>${d.warn}</span></div>`:""}
-  <section class="panel">
-    <label class="fl">Nom du plat<input data-input="ckField" data-ck="n" value="${esc(d.n)}" maxlength="80" placeholder="ex : Curry de pois chiches"></label>
-    <div class="grid2">
-      <label class="fl">Type<select class="tsel" data-input="ckField" data-ck="grp">${Object.entries(CK_GROUPS).map(([k,g])=>opt(k,d.grp,g[0])).join("")}</select></label>
-      <label class="fl">Cuisine<select class="tsel" data-input="ckField" data-ck="cu">${Object.keys(CK_CUISINES).map(c=>opt(c,d.cu)).join("")}</select></label>
-      <label class="fl">Difficulté<select class="tsel" data-input="ckField" data-ck="di">${Object.entries(CK_DIFF).map(([k,v])=>opt(k,d.di,v.label)).join("")}</select></label>
-      <label class="fl">Cuisson<select class="tsel" data-input="ckField" data-ck="m">${COOK_MODES.map(m=>opt(m,d.m)).join("")}</select></label>
-      <label class="fl">Préparation (min)<input data-input="ckField" data-ck="p" type="number" inputmode="numeric" min="0" value="${d.p}"></label>
-      <label class="fl">Cuisson (min)<input data-input="ckField" data-ck="c" type="number" inputmode="numeric" min="0" value="${d.c}"></label>
+  ${UI.largeTitle(editing?"Modifier le plat":"Nouveau plat")}
+  ${edImportBanner(d.imp)}
+  ${d.builtin?`<p class="ed-note">${icon("info",{size:16})}<span>Recette d'origine : tes changements sont gardés à part. Tu pourras toujours revenir à la version d'origine.</span></p>`:""}
+  <div class="ed-hero">
+    <div class="ed-scene ed-scene-ck" id="edScene">${ckSceneInner(d)}</div>
+    <div class="ed-hero-side">
+      <label class="ed-title-field"><span class="ed-sr">Nom du plat</span>
+        <input class="ed-title-in recipe-title" data-input="ckField" data-ck="n" value="${esc(d.n)}" placeholder="Nom du plat" maxlength="80" autocomplete="off"></label>
+      ${edError("err-name")}
+      <p class="ed-meta" id="edMeta"></p>
     </div>
-    <label class="fl">Précision sur la cuisson <span class="muted">(facultatif)</span><input data-input="ckField" data-ck="mr" value="${esc(d.mr)}" placeholder="ex : Four 180 °C, Cocotte, One pot…"></label>
-  </section>
-  <section class="panel">
-    <h3>Ingrédients</h3>
-    ${d.i.map((x,k)=>`<div class="irow ck"><input data-input="ckRow" data-row="${k}" data-k="q" value="${esc(x.q)}" placeholder="200 g" aria-label="Quantité"><input data-input="ckRow" data-row="${k}" data-k="item" value="${esc(x.item)}" placeholder="ex : pois chiches" aria-label="Ingrédient">${UI.iconButton("close","Retirer l'ingrédient",{act:"ckDelRow",id:k,cls:"iconbtn-sm"})}</div>`).join("")}
-    ${UI.chip("Ajouter un ingrédient",{act:"ckAddRow",icon:"plus"})}
-  </section>
-  <section class="panel">
-    <h3>Étapes</h3>
-    ${d.s.map((x,k)=>`<div class="srow"><span class="num">${k+1}</span><textarea data-input="ckStep" data-row="${k}" rows="2" placeholder="Décris l'étape…" aria-label="Étape ${k+1}">${esc(x)}</textarea>${UI.iconButton("close","Retirer l'étape",{act:"ckDelStep",id:k,cls:"iconbtn-sm"})}</div>`).join("")}
-    ${UI.chip("Ajouter une étape",{act:"ckAddStep",icon:"plus"})}
-  </section>
-  <section class="panel">
-    <h3>Photo <span class="h-note">facultatif</span></h3>
-    ${d.photo?`<img src="${d.photo}" alt="" class="ck-photo-prev">${UI.chip("Retirer la photo",{act:"ckDelPhoto",icon:"close"})}`:""}
-    <label class="chip">${icon("camera",{size:16})}${d.photo?"Changer":"Ajouter"} une photo<input type="file" accept="image/*" data-change="ckPhoto" hidden></label>
-    <label class="fl">Lien de la vidéo <span class="muted">(facultatif)</span><input data-input="ckField" data-ck="src" value="${esc(d.src)}" placeholder="https://…"></label>
-  </section>
-  <div class="err" id="ckErr" role="alert"></div>
-  ${UI.actionBar(UI.button("Enregistrer",{act:"ckSave",icon:"check",full:true}))}`;
+  </div>
+  ${edGroup("En bref",
+      edRow("Type", edSelect("ed-grp","ckField","grp",Object.entries(CK_GROUPS).map(([k,g])=>[k,g[0]]),d.grp), "ed-grp")
+    + edRow("Cuisine", edSelect("ed-cu","ckField","cu",Object.keys(CK_CUISINES).map(c=>[c,c]),d.cu), "ed-cu")
+    + `<div class="ed-row ed-row-seg"><span class="ed-row-lab">Difficulté</span>${UI.segmented(Object.entries(CK_DIFF).map(([k,v])=>[k,v.label]), d.di, "ckDiff", {label:"Difficulté", cls:"ed-seg"})}</div>`
+    + edRow("Préparation", ckNudger("p", d.p, "Préparation"), "ed-p")
+    + edRow("Cuisson", ckNudger("c", d.c, "Cuisson"), "ed-c")
+    + edRow("Mode de cuisson", edSelect("ed-m","ckField","m",COOK_MODES.map(m=>[m,m]),d.m), "ed-m")
+    + `<div class="ed-row ed-row-full"><input data-input="ckField" data-ck="mr" value="${esc(d.mr)}" placeholder="Précision : four 180 °C, cocotte, one pot… (facultatif)" aria-label="Précision sur la cuisson"></div>`)}
+  ${edGroup("Ingrédients", `<div class="ed-list" data-list="ck-ing">${d.i.map(ckIngRow).join("")}</div>
+      <button type="button" class="ed-addrow" data-act="edAdd" data-id="ck-ing">${icon("plus",{size:20})}<span>Ajouter un ingrédient</span></button>`,
+    {foot:"Tu peux coller une liste entière dans un champ : une ligne par ingrédient."})}
+  ${edError("err-ing")}
+  <datalist id="ckIngList">${ED_CKNAMES.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  ${edGroup("Étapes", `<div class="ed-list" data-list="ck-step">${d.s.map(ckStepRow).join("")}</div>
+      <button type="button" class="ed-addrow" data-act="edAdd" data-id="ck-step">${icon("plus",{size:20})}<span>Ajouter une étape</span></button>`,
+    {foot:"Glisse le numéro d'une étape pour la déplacer."})}
+  ${edGroup("Source", edSourceRow("ckField","src",d.src))}
+  ${r && r.edited ? edGroup("", UI.row({title:"Revenir à la recette d'origine", lead:icon("undo"), act:"ckrevert", id:r.id}), {cls:"ed-danger-group"}) : ""}
+  ${editing && r && r.custom ? edGroup("", UI.row({title:"Supprimer ce plat", lead:icon("trash"), act:"ckdel", id:r.id}), {cls:"ed-danger-group"}) : ""}
+  ${edError("err-save")}
+  ${UI.actionBar(UI.button("Annuler",{act:"edCancel",variant:"secondary"}) + UI.button("Enregistrer",{act:"ckSave",variant:"accent",icon:"check"}))}`;
+}
+function ckUpdateUI(){
+  const d=state.ckdraft; if(!d) return;
+  const pr=ckPreviewRec(d), n=d.i.filter(x=>x.item.trim()).length, steps=d.s.filter(s=>s.trim()).length;
+  const meta=$("#edMeta"); if(meta) meta.innerHTML=`${pr.emoji} ${esc(CK_GROUPS[d.grp][2])} · ${ckTime((+d.p||0)+(+d.c||0))} · ${plural(n,"ingrédient")}${steps?` · ${plural(steps,"étape")}`:""}`;
+  const sc=$("#edScene"); if(sc){ sc.style.setProperty("--c0",pr.c[0]); sc.style.setProperty("--c1",pr.c[1]); }
+  const pp=$("#pplate"), sig=[pr.kind,pr.emoji,pr.c.join(),d.cu].join("|");
+  if(pp && sig!==ckLastPrev){ ckLastPrev=sig; pp.innerHTML=plateSVG(pr); }
 }
 function ckFam(m){ return COOK_MODES.includes(m)?m:"Autre"; }
 function ckSaveDraft(){
-  const d=state.ckdraft, err=$("#ckErr"), cl=s=>String(s||"").replace(/[<>"&]/g,"").trim();
-  if(!cl(d.n)) return err.textContent="Donne un nom au plat.";
+  const d=state.ckdraft, cl=edClean;
+  if(!cl(d.n)) return edFail("err-name","Donne un nom au plat.",".ed-title-in");
   const i=d.i.filter(x=>cl(x.item)).map(x=>[cl(x.item), cl(x.q)||"au goût"]);
-  if(i.length<1) return err.textContent="Ajoute au moins un ingrédient.";
+  if(i.length<1) return edFail("err-ing","Ajoute au moins un ingrédient.",'[data-list="ck-ing"] .ed-n');
   const s=d.s.map(cl).filter(Boolean);
   const raw={id:d.id||"ckperso-"+Date.now().toString(36), n:cl(d.n), ty:GRP_TY[d.grp], ca:GRP_CA[d.grp], grpSel:d.grp, cu:d.cu, di:d.di,
     p:+d.p||0, c:+d.c||0, mr:cl(d.mr)||d.m, m:ckFam(d.m), op:/one.?pot/i.test(d.mr)?1:0, i, s:s.length?s:["Voir la vidéo ou ajoute les étapes."],
@@ -184,113 +442,198 @@ function ckSaveDraft(){
   try{
     if(d.builtin){ const e=store.get("ckedits",{}); e[raw.id]=raw; localStorage.setItem("ckedits",JSON.stringify(e)); }
     else { const c=store.get("ckcustom",[]); const k=c.findIndex(x=>x.id===raw.id); if(k>=0) c[k]=raw; else c.push(raw); localStorage.setItem("ckcustom",JSON.stringify(c)); }
-  }catch(e){ return err.textContent="Mémoire du téléphone pleine : essaie avec une photo plus petite ou sans photo."; }
-  CKD=null; state.ckdraft=null;
+  }catch(e){ return edFail("err-save","La mémoire de l'app est pleine : essaie avec une photo plus petite, ou sans photo."); }
+  CKD=null; ED_CKNAMES=null; state.ckdraft=null;
   finishEdit(raw.id);
-  toast("Recette enregistrée");
+  toast("Plat enregistré");
 }
 function ckDeleteRecipe(id){
-  const r=ckGet(id); if(!confirm(`Supprimer « ${r.n} » ? Cette action est définitive.`)) return;
-  store.set("ckcustom", store.get("ckcustom",[]).filter(x=>x.id!==id)); favs.delete(id); store.set("favs",[...favs]);
-  state.ckPick=(state.ckPick||[]).filter(x=>x!==id); store.set("ckpick",state.ckPick);
-  if(state.ckRandom===id) state.ckRandom=null; CKD=null; go("recipes"); toast("Recette supprimée");
+  const r=ckGet(id); if(!r) return;
+  edConfirm({title:"Supprimer ce plat ?", text:`« ${esc(r.n)} » sera supprimé définitivement de tes recettes.`, ok:"Supprimer", danger:true, onOk:()=>{
+    store.set("ckcustom", store.get("ckcustom",[]).filter(x=>x.id!==id)); favs.delete(id); store.set("favs",[...favs]);
+    state.ckPick=(state.ckPick||[]).filter(x=>x!==id); store.set("ckpick",state.ckPick);
+    if(state.ckRandom===id) state.ckRandom=null; CKD=null; edDrop(); go("recipes"); toast("Plat supprimé");
+  }});
 }
-function ckRevert(id){ const e=store.get("ckedits",{}); delete e[id]; store.set("ckedits",e); CKD=null; render(); }
+function ckRevert(id){ const e=store.get("ckedits",{}); delete e[id]; store.set("ckedits",e); CKD=null; }
 // photo choisie dans la galerie : réduite à 800 px pour tenir dans la mémoire de l'app
 function ckLoadPhoto(file){
   const img=new Image(), url=URL.createObjectURL(file);
   img.onload=()=>{ const k=Math.min(1,800/Math.max(img.width,img.height)), c=document.createElement("canvas");
     c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    state.ckdraft.photo=c.toDataURL("image/jpeg",.72); URL.revokeObjectURL(url); keepY(render); };
+    URL.revokeObjectURL(url); if(!state.ckdraft) return;
+    state.ckdraft.photo=c.toDataURL("image/jpeg",.72); ckRedrawScene(); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); toast("Impossible de lire cette image"); };
   img.src=url;
 }
+function ckRedrawScene(){ const sc=$("#edScene"); if(!sc) return; ckLastPrev=""; sc.innerHTML=ckSceneInner(state.ckdraft); ckUpdateUI(); }
 defineView("ckedit", {
   sub:true, backLabel:"Annuler", largeTitle:true,
-  title: () => state.ckdraft?.id ? "Modifier la recette" : "Nouvelle recette",
+  title: () => state.ckdraft?.id ? "Modifier le plat" : "Nouveau plat",
   render: () => { if(!state.ckdraft) state.ckdraft=ckNewDraft(); return ckEditorView(); },
+  mount: () => { ckLastPrev=""; app.querySelectorAll(".ed-step textarea").forEach(edAutogrow); ckUpdateUI();
+    const d=state.ckdraft; if(d._snap===undefined) d._snap = d.imp ? "" : edSig(d); },
 });
 ACTIONS.ckNew = () => { state.ckdraft=ckNewDraft(); push("ckedit"); };
 ACTIONS.ckedit = el => ckEditRecipe(el.dataset.id);
 ACTIONS.ckdel = el => ckDeleteRecipe(el.dataset.id);
-ACTIONS.ckrevert = el => { if(confirm("Revenir à la recette d’origine ? Tes modifications seront perdues.")){ ckRevert(el.dataset.id); toast("Recette d'origine rétablie"); } };
-ACTIONS.ckField = el => { state.ckdraft[el.dataset.ck]=el.value; };
-ACTIONS.ckRow = el => { state.ckdraft.i[+el.dataset.row][el.dataset.k]=el.value; };
-ACTIONS.ckStep = el => { state.ckdraft.s[+el.dataset.row]=el.value; };
-ACTIONS.ckAddRow = () => { state.ckdraft.i.push({item:"",q:""}); keepY(render); const ins=app.querySelectorAll('[data-input="ckRow"][data-k="q"]'); ins[ins.length-1]?.focus(); };
-ACTIONS.ckDelRow = el => { state.ckdraft.i.splice(+el.dataset.id,1); keepY(render); };
-ACTIONS.ckAddStep = () => { state.ckdraft.s.push(""); keepY(render); const ts=app.querySelectorAll('[data-input="ckStep"]'); ts[ts.length-1]?.focus(); };
-ACTIONS.ckDelStep = el => { state.ckdraft.s.splice(+el.dataset.id,1); keepY(render); };
-ACTIONS.ckDelPhoto = () => { state.ckdraft.photo=""; keepY(render); };
+ACTIONS.ckrevert = el => { const id=el.dataset.id, fromEditor=state.view==="ckedit";
+  edConfirm({title:"Revenir à la recette d'origine ?", text:"Tes modifications de ce plat seront effacées.", ok:"Revenir à l'origine", danger:true, onOk:()=>{
+    ckRevert(id); if(fromEditor){ state.ckdraft=null; finishEdit(id); } else render(); toast("Recette d'origine rétablie"); }}); };
+ACTIONS.ckField = el => { const d=state.ckdraft, k=el.dataset.ck||el.dataset.k; d[k]=el.value;
+  if(k==="n") $$(".ed-err").forEach(e=>e.hidden=true);
+  if(k==="p"||k==="c") d[k]=el.value.replace(/\D/g,"");
+  if(k==="src") edSrcSync(el);
+  ckUpdateUI(); };
+ACTIONS.ckRow = el => { state.ckdraft.i[edRowIndex(el)][el.dataset.k]=el.value; ckUpdateUI(); };
+ACTIONS.ckStep = el => { state.ckdraft.s[edRowIndex(el)]=el.value; edAutogrow(el); ckUpdateUI(); };
+ACTIONS.ckDiff = el => { state.ckdraft.di=el.dataset.id; el.parentElement.querySelectorAll("button").forEach(b=>{ const on=b===el; b.classList.toggle("on",on); b.setAttribute("aria-selected",on); }); };
+ACTIONS.ckNudge = el => { const [k,dv]=el.dataset.id.split(":"), d=state.ckdraft; d[k]=Math.max(0,(+d[k]||0)+(+dv)); const inp=$("#ed-"+k); if(inp) inp.value=d[k]; ckUpdateUI(); };
+ACTIONS.ckDelPhoto = () => { const d=state.ckdraft, old=d.photo; d.photo=""; ckRedrawScene();
+  toast("Photo retirée", {action:"Annuler", onAction:()=>{ if(state.ckdraft===d){ d.photo=old; ckRedrawScene(); } }}); };
 ACTIONS.ckPhoto = el => { if(el.files && el.files[0]) ckLoadPhoto(el.files[0]); };
 ACTIONS.ckSave = () => ckSaveDraft();
 
-/* ==================== Importer ==================== */
+/* ==================== Importer : un seul écran d'aperçu pour toutes les sources ==================== */
+const IMP_PLATFORMS = ["TikTok","Instagram","Facebook","YouTube"];
+function impNew(src=""){ return {src, url:"", text:"", title:"", platform:"", target:null, busy:false, msg:"", read:false, needDesc:false}; }
+// le champ unique contient un lien, un texte, ou les deux (partage depuis une appli)
+function impSplit(im){
+  const s=im.src||"", m=s.match(/https?:\/\/[^\s"'<>]+/);
+  const url=m?m[0].replace(/[).,;!?]+$/,""):"", rest=(m?s.replace(m[0]," "):s).trim();
+  im.url=url;
+  // avec un lien, le texte autour n'est gardé que s'il ressemble à une recette (pas « Regarde cette vidéo… »)
+  if(!im.read) im.text = !url || (rest.includes("\n") && rest.length>80) || parseRecipeText(rest,"").found ? rest : "";
+}
+function impGuess(im, p){
+  const t=(im.text+" "+(p.title||"")).toLowerCase();
+  if(/smoothie|milk.?shake|\bshake\b|frapp[eé]|lassi|blender|ninja|mixeur|\bbowl\b.*(a[cç]a[iï]|fruit)/.test(t)) return "shakies";
+  if(/four|po[eê]le|cuisson|mijot|casserole|faire revenir|saisir|feu (doux|moyen|vif)|oven|bake|fry|simmer|boil/.test(t)) return "chef";
+  return state.univers==="chef" ? "chef" : "shakies";
+}
+function impPreview(im){
+  const p=parseRecipeText(im.text, im.title||"");
+  const target=im.target || impGuess(im,p), plat=im.platform || (im.url && platformOf(im.url));
+  const hasText = !!im.text.trim();
+  const src = im.url ? `<a class="ed-imp-src" href="${esc(im.url)}" target="_blank" rel="noopener">${icon("link",{size:16})}<span>${esc(plat||"Lien")} · ${esc(im.url.replace(/^https?:\/\/(www\.)?/,"").slice(0,42))}${im.url.length>50?"…":""}</span>${icon("external",{size:14})}</a>` : "";
+  if(!hasText && !im.read) return {html: src ? `<div class="ed-imp-card">${src}</div>` : "", ready: im.url ? "read" : false, p, target};
+  const ingList = p.ing.slice(0,8).map(x=>`<li><span class="q">${esc(x.q)}</span><span>${esc(x.item)}</span></li>`).join("");
+  const body = !hasText
+    ? `<p class="ed-hint">Sans la description, tu pourras quand même continuer : le nom et le lien seront remplis, tu ajouteras les ingrédients et les étapes à la main.</p>`
+    : p.found
+      ? `<p class="ed-imp-count">${plural(p.ing.length,"ingrédient")}${p.steps.length?` · ${plural(p.steps.length,"étape")}`:" · pas d'étapes"}</p>
+         <ul class="ed-imp-ing">${ingList}${p.ing.length>8?`<li class="more">et ${p.ing.length-8} autres</li>`:""}</ul>`
+      : `<div class="warn ed-banner-strong">${icon("alert",{size:18})}<span><b>Il n'y a pas de recette dans ${im.read?"la description de cette vidéo":"ce texte"}.</b> Tu peux continuer : le nom${im.url?" et le lien seront":" sera"} remplis, et tu ajouteras les ingrédients et les étapes à la main.</span></div>`;
+  const html = `<div class="ed-imp-card">
+    ${src}
+    <p class="ed-imp-kicker">${p.found?"Ce que j'ai trouvé":"Aperçu"}</p>
+    <p class="ed-imp-title recipe-title">${esc(p.title||"Recette importée")}</p>
+    ${body}
+    <p class="ed-imp-label">C'est…</p>
+    ${UI.segmented([["shakies","Un shakie"],["chef","Un plat"]], target, "impTarget", {label:"Type de recette", cls:"ed-imp-seg"})}
+    ${!im.target?`<p class="ed-hint">Deviné d'après le texte. Change si besoin.</p>`:""}
+  </div>`;
+  return {html, ready:"go", p, target};
+}
 function viewImport(){
-  const im=state.imp||(state.imp={url:"",text:"",target:state.univers==="chef"?"chef":"shakies",msg:"",busy:false});
+  const im=state.imp||(state.imp=impNew());
+  impSplit(im);
+  const pv=impPreview(im), clip=!!navigator.clipboard?.readText;
   return `
-  ${UI.largeTitle("Importer une recette")}
-  <section class="panel">
-    <p class="muted small">Colle le lien d'un reel ou d'un short <b>TikTok, Instagram, Facebook ou YouTube</b> : je lis la description et je prépare la recette.</p>
-    <label class="fl">Lien de la vidéo<input id="impUrl" type="url" inputmode="url" value="${esc(im.url)}" placeholder="https://www.tiktok.com/@…/video/…"></label>
-    ${UI.button(im.busy?"Lecture…":"Lire la description",{act:"impRead",icon:"search",full:true,attrs:im.busy?"disabled":""})}
-    ${im.msg?`<div class="warn">${icon("info",{size:18})}<span>${im.msg}</span></div>`:""}
-    <label class="fl">Description <span class="muted">(remplie automatiquement, ou colle-la ici)</span>
-      <textarea id="impText" rows="7" placeholder="Copie la description sous la vidéo et colle-la ici…">${esc(im.text)}</textarea></label>
-    ${UI.segmented([["shakies","C'est un shakie"],["chef","C'est un plat"]], im.target, "impTarget", {label:"Type de recette"})}
-    ${UI.button("Créer la recette",{act:"impGo",icon:"sparkles",variant:"accent",full:true,cls:"imp-go"})}
-  </section>
-  <p class="muted small">${hasNativeFetch()
-    ? "L'app lit toute seule la description des vidéos <b>TikTok</b> et <b>YouTube</b>. Instagram et Facebook cachent la description aux applis : copie-la sous la vidéo et colle-la ici."
-    : "Depuis le navigateur, les plateformes bloquent la lecture : copie la description sous la vidéo et colle-la ici. L'app Android 3.0 lit toute seule TikTok et YouTube."}
-    Astuce${hasNativeFetch()?"":" (app Android)"} : dans TikTok, Instagram ou YouTube, touche « Partager » puis Shakies.</p>`;
+  ${UI.largeTitle("Importer", {sub:"Un lien TikTok, Instagram, Facebook ou YouTube, ou le texte d'une recette."})}
+  <div class="ed-imp-field">
+    <textarea id="impSrc" data-input="impSrc" rows="3" placeholder="Colle un lien ou une recette…" aria-label="Lien ou texte de la recette">${esc(im.src)}</textarea>
+    <div class="ed-imp-tools">
+      <span class="ed-imp-plats">${IMP_PLATFORMS.map(p=>`<span class="ed-plat${im.url&&platformOf(im.url)===p?" on":""}">${p}</span>`).join("")}</span>
+      ${clip?UI.button("Coller",{act:"impPaste",variant:"secondary",size:"sm",icon:"copy"}):""}
+      ${im.src?UI.iconButton("close","Effacer",{act:"impClear",cls:"iconbtn-sm"}):""}
+    </div>
+  </div>
+  ${im.busy?`<div class="ed-imp-busy" role="status"><span class="ed-spin"></span>Lecture de la description…</div>`:""}
+  ${im.msg?`<div class="warn">${icon("info",{size:18})}<span>${im.msg}</span></div>`:""}
+  ${im.needDesc?`<label class="ed-imp-desc"><span>Description de la vidéo</span>
+     <textarea id="impText" data-input="impText" rows="6" placeholder="Ouvre la vidéo, copie le texte sous la vidéo et colle-le ici…">${esc(im.read?im.text:"")}</textarea></label>`:""}
+  <div id="impPrev" aria-live="polite">${pv.html}</div>
+  ${!im.src && !im.busy ? `<div class="ed-imp-help">
+      <p>${icon("info",{size:16})}<span>${hasNativeFetch()
+        ? "L'app lit toute seule la description des vidéos TikTok et YouTube. Instagram et Facebook la cachent : copie-la sous la vidéo et colle-la ici."
+        : "Depuis le navigateur, les plateformes bloquent souvent la lecture : colle aussi la description de la vidéo. L'app Android lit toute seule TikTok et YouTube."}</span></p>
+      <p>${icon("share",{size:16})}<span>Dans TikTok, Instagram ou YouTube, touche « Partager » puis Shakies${hasNativeFetch()?"":" (app Android)"}.</span></p></div>`:""}
+  ${UI.actionBar(UI.button("Annuler",{act:"back",variant:"secondary"}) + impMainButton(im, pv))}`;
+}
+function impMainButton(im, pv){
+  if(pv.ready==="read") return UI.button(im.busy?"Lecture…":"Lire la description",{act:"impRead",variant:"accent",icon:"search",cls:"ed-imp-main",attrs:im.busy?"disabled":""});
+  return UI.button("Continuer",{act:"impGo",variant:"accent",cls:"ed-imp-main",attrs:pv.ready?"":"disabled"});
+}
+// mise à jour légère (pendant la frappe) : aperçu et bouton principal seulement
+let impT=0;
+function impRefresh(){
+  clearTimeout(impT);
+  impT=setTimeout(()=>{ const im=state.imp; if(!im || state.view!=="import") return;
+    impSplit(im); const pv=impPreview(im), box=$("#impPrev"); if(box) box.innerHTML=pv.html;
+    const b=app.querySelector(".ed-imp-main"); if(b) b.outerHTML=impMainButton(im,pv);
+    $$(".ed-plat").forEach(e=>e.classList.toggle("on", !!im.url && platformOf(im.url)===e.textContent)); }, 180);
 }
 async function impRead(){
-  const im=state.imp; im.url=($("#impUrl")?.value||"").trim(); im.text=$("#impText")?.value||im.text;
+  const im=state.imp; impSplit(im);
   if(!im.url){ im.msg="Colle d'abord le lien de la vidéo."; return render(); }
   im.busy=true; im.msg=""; render();
-  const r=await readLink(im.url); im.busy=false;
-  if(r.error){ im.msg=r.error; return render(); }
-  im.platform=r.platform; im.title=r.title;
-  if(r.text){ im.text=r.text; const p=parseRecipeText(r.text, r.title);
-    im.msg = p.found ? `Description lue : ${p.ing.length} ingrédients${p.steps.length?` et ${p.steps.length} étapes`:""} trouvés. Vérifie, puis « Créer la recette ».`
-      : `<b>Il n'y a pas de recette dans la description</b> de cette vidéo. Tu vas devoir ajouter les ingrédients et les étapes <b>à la main</b> : touche « Créer la recette », le nom et le lien seront déjà remplis.`;
-  } else im.msg = r.partial ? `${r.platform} ne laisse lire que le titre depuis ici (« ${esc(r.title)} »). Ouvre la vidéo, copie la description et colle-la ci-dessous.`
-      : /Instagram|Facebook/.test(r.platform) ? `${r.platform} ne laisse pas les applis lire la description. Ouvre la vidéo, copie la description et colle-la ci-dessous.`
-      : `Impossible de lire la description sur ${r.platform}${hasNativeFetch()?" (vidéo privée ou supprimée ?)":" depuis le navigateur"}. Copie la description sous la vidéo et colle-la ci-dessous.`;
-  render();
+  const r=await readLink(im.url);
+  if(state.imp!==im) return; // l'utilisateur est parti
+  im.busy=false;
+  if(r.error){ im.msg=r.error; return keepY(render); }
+  im.platform=r.platform; im.title=r.title||""; im.read=true;
+  if(r.text){ im.text=r.text; im.needDesc=false; }
+  else {
+    im.needDesc=true; im.text="";
+    im.msg = r.partial ? `${r.platform} ne laisse lire que le titre (« ${esc(r.title)} »). Copie la description sous la vidéo et colle-la ci-dessous.`
+      : /Instagram|Facebook/.test(r.platform) ? `${r.platform} ne laisse pas les applis lire la description. Copie-la sous la vidéo et colle-la ci-dessous.`
+      : `Impossible de lire la description sur ${r.platform}${hasNativeFetch()?" (vidéo privée ou supprimée ?)":" depuis le navigateur"}. Copie-la sous la vidéo et colle-la ci-dessous.`;
+  }
+  keepY(render);
+  if(im.needDesc) $("#impText")?.focus();
 }
 function impGo(){
-  const im=state.imp; im.text=$("#impText")?.value||""; im.url=($("#impUrl")?.value||im.url).trim();
-  const p=parseRecipeText(im.text, im.title||"");
-  const warn = p.found ? "" : "Pas de recette dans la description : ajoute les ingrédients et les étapes à la main.";
-  if(!p.found && !confirm("Il n'y a pas de recette dans la description.\nTu vas devoir ajouter la recette manuellement. Continuer ?")) return;
-  const title=p.title||"Recette importée";
-  state.imp=null;
-  if(im.target==="shakies"){
-    const d=newDraft(); d.nom=title.slice(0,40); d.src=im.url; d.desc=im.platform?`Recette trouvée sur ${im.platform}.`:"";
-    if(p.found) d.ing=p.ing.map(x=>{ const [q,u]=toShakieUnit(x.qn,x.u); return {q,u,n:x.item}; });
-    state.draft=d; state.univers="shakies"; store.set("univers","shakies"); replace("create");
-    if(warn){ const e=$("#formErr"); if(e) e.textContent=warn; }
+  const im=state.imp; impSplit(im);
+  const pv=impPreview(im), p=pv.p, target=pv.target, title=(p.title||"").replace(/\p{Extended_Pictographic}|\uFE0F/gu,"").replace(/\s+/g," ").trim() || "Recette importée";
+  const imp={platform:im.platform||(im.url&&platformOf(im.url))||"", url:im.url, found:p.found, noDesc:!im.text.trim()};
+  state.univers=target; store.set("univers",target);
+  if(target==="shakies"){
+    const d=newDraft(); d.nom=title.slice(0,40); d.src=im.url; d.desc=imp.platform?`Recette trouvée sur ${imp.platform}.`:""; if(p.steps.length) d.tip=p.steps.join(" ").slice(0,120);
+    if(p.found) d.ing=p.ing.map(x=>{ const [q,u]=x.qn?toShakieUnit(x.qn,x.u):[1,""]; return {q,u,n:x.item.slice(0,60)}; });
+    d.imp=imp; state.draft=d; push("create");
   } else {
-    const d=ckNewDraft(); d.n=title; d.src=im.url;
-    if(p.found){ d.i=p.ing.map(x=>({item:x.item,q:x.q})); if(p.steps.length) d.s=p.steps; }
-    d.warn=warn; state.ckdraft=d; state.univers="chef"; store.set("univers","chef"); replace("ckedit");
+    const d=ckNewDraft(); d.n=title.slice(0,80); d.src=im.url;
+    if(p.found){ d.i=p.ing.map(x=>({item:x.item.slice(0,80),q:x.q})); if(p.steps.length) d.s=p.steps; }
+    d.imp=imp; state.ckdraft=d; push("ckedit");
   }
 }
 defineView("import", {
-  sub:true, backLabel:"Annuler", largeTitle:true, title:"Importer",
+  sub:true, backLabel:"Retour", largeTitle:true, title:"Importer",
   render: viewImport,
+  mount: () => { const t=$("#impSrc"); if(t){ edAutogrow(t); if(!state.imp.src) t.focus({preventScroll:true}); } const d=$("#impText"); if(d) edAutogrow(d); },
 });
-ACTIONS.impOpen = () => { state.imp=null; push("import"); };
+ACTIONS.impOpen = () => { state.imp=impNew(); push("import"); };
+ACTIONS.impSrc = el => { const im=state.imp; const hadUrl=im.url;
+  im.src=el.value; edAutogrow(el);
+  impSplit(im);
+  if(im.url!==hadUrl){ im.read=false; im.needDesc=false; im.msg=""; im.title=""; im.platform=""; keepY(render); const t=$("#impSrc"); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } return; }
+  impRefresh(); };
+ACTIONS.impText = el => { state.imp.text=el.value; edAutogrow(el); impRefresh(); };
+ACTIONS.impTarget = el => { state.imp.target=el.dataset.id; impRefresh(); };
+ACTIONS.impPaste = async () => { try{ const t=await navigator.clipboard.readText(); if(!t) return toast("Le presse-papiers est vide");
+    state.imp=impNew(t); keepY(render); if(state.imp.url && !state.imp.text) impRead(); }catch(e){ toast("Colle avec un appui long dans le champ"); $("#impSrc")?.focus(); } };
+ACTIONS.impClear = () => { state.imp=impNew(); render(); $("#impSrc")?.focus(); };
 ACTIONS.impRead = () => impRead();
 ACTIONS.impGo = () => impGo();
-ACTIONS.impTarget = el => { const im=state.imp; im.target=el.dataset.id; im.text=$("#impText")?.value||im.text; im.url=$("#impUrl")?.value||im.url; keepY(render); };
-// texte partagé vers l'app depuis TikTok / Instagram / YouTube (APK) : on ouvre l'import
+// texte partagé vers l'app depuis TikTok / Instagram / YouTube (APK) : on ouvre l'import et on lit le lien
 window.onSharedText = txt => {
-  const url=(String(txt).match(/https?:\/\/\S+/)||[""])[0];
-  state.imp={url, text:"", target:state.univers==="chef"?"chef":"shakies", msg:"", busy:false};
-  if(state.view==="import") render(); else push("import");
-  if(url) impRead();
+  const go2 = () => {
+    state.imp=impNew(String(txt||""));
+    if(state.view==="import") render(); else push("import");
+    impSplit(state.imp); if(state.imp.url && !state.imp.text) impRead();
+  };
+  edDraft() ? edLeave(go2) : go2();
 };
 
 /* ==================== Import : lecture d'un lien et analyse du texte ==================== */
@@ -320,7 +663,7 @@ function descFromHtml(html, platform){
 }
 async function readLink(url){
   const platform=platformOf(url);
-  if(!platform) return {error:"Ce lien ne vient pas de TikTok, Instagram, Facebook ou YouTube."};
+  if(!platform) return {error:"Ce lien ne vient pas de TikTok, Instagram, Facebook ou YouTube. Tu peux aussi coller directement le texte de la recette."};
   let title="", text="", partial=false;
   if(platform==="TikTok"){
     try{ const j=await fetch("https://www.tiktok.com/oembed?url="+encodeURIComponent(url)).then(r=>r.json()); text=j.title||""; title=j.author_name?("Recette de "+j.author_name):""; }catch(e){}
@@ -353,7 +696,10 @@ function parseRecipeText(raw, fallbackTitle){
     if(stepHead.test(l) && l.length<40){ mode="step"; continue; }
     const numStep=/^\d+\s*[.)/-]\s+\S/.test(l0.trim()) && l.length>25;
     const looksIng=QTY_RE.test(l) && l.length<70;
-    if(mode==="ing" && !numStep && l.length<90) ing.push(l);
+    // « Mixer 1 minute et servir » après la liste : c'est une étape, pas un ingrédient
+    const verb=/^(mix|m[ée]lang|ajout|vers|serv|blend|add |pour |cui[st]|fai[st]|coup|[ée]minc|laiss|mett|met |plac|chauff|enfourn|d[ée]coup|pr[ée]chauff|fouett|incorpor|remu|[ée]goutt|r[ée]partis|dress|saupoudr)/i.test(l) && !QTY_RE.test(l);
+    if(mode==="ing" && verb && ing.length){ steps.push(l); mode="step"; }
+    else if(mode==="ing" && !numStep && l.length<90) ing.push(l);
     else if(mode==="step" || numStep) steps.push(l.replace(/^\d+\s*[.)/-]\s*/,""));
     else if(looksIng) ing.push(l);
     else other.push(l);

@@ -83,7 +83,7 @@ const Week = {
   },
   has: id => Week.count(id)>0,
   count: id => Week.list(id).filter(x=>x===id).length,
-  total: () => state.pick.length + state.ckPick.length,
+  total: () => new Set(state.pick).size + state.ckPick.length, // recettes différentes (un shakie prévu 3 fois compte 1)
 };
 
 /* ---------- registre d'actions ----------
@@ -194,7 +194,40 @@ function render(){
   document.body.classList.toggle("has-actionbar", !!app.querySelector(".actionbar"));
   v.mount && v.mount();
   UI.afterRender();
+  navSync();
 }
+
+/* ---------- historique du navigateur (web et PWA ; l'APK passe par appBack) ----------
+   Une seule entrée « piège » au-dessus de l'entrée de base tant qu'on n'est pas à l'accueil d'un onglet
+   Découvrir : le geste retour d'Android revient dans l'app au lieu de la quitter. La fiche a une adresse
+   (#/recette/<id>) qu'on peut ouvrir directement. */
+let navIgnorePop=false;
+function navHash(){ return state.view==="detail" && state.id ? "#/recette/"+encodeURIComponent(state.id) : ""; }
+function navSync(){
+  if(!window.history?.pushState) return;
+  const trap = state.stack.length>0 || state.view!=="discover", url=location.pathname+location.search+navHash();
+  if(trap && !history.state?.sub) history.pushState({sub:true}, "", url);
+  else if(trap) history.replaceState({sub:true}, "", url);
+  else if(history.state?.sub){ navIgnorePop=true; history.back(); }
+  else history.replaceState(history.state, "", url);
+}
+window.addEventListener("popstate", ()=>{
+  if(navIgnorePop){ navIgnorePop=false; return; }
+  // geste retour : même chemin que le bouton retour Android (feuille, mode cuisine, éditeur, sous-vue, onglet)
+  if(!window.appBack || !window.appBack()) return;
+  if(!history.state?.sub && (state.stack.length>0 || state.view!=="discover")) history.pushState({sub:true}, "", location.pathname+location.search+navHash());
+});
+// lien direct vers une fiche (au démarrage, ou adresse changée à la main)
+const NAV_START_HASH = location.hash; // lu avant le premier rendu, qui réécrit l'adresse
+function navFromHash(hash){
+  const m=(typeof hash==="string"?hash:location.hash).match(/^#\/recette\/(.+)$/); if(!m) return;
+  let id; try{ id=decodeURIComponent(m[1]); }catch{ return; }
+  if(state.view==="detail" && state.id===id) return;
+  const sh=R.some(r=>r.id===id);
+  if(sh || (typeof ckGet==="function" && ckGet(id))){ state.univers=sh?"shakies":"chef"; store.set("univers",state.univers); open(id); }
+}
+document.addEventListener("DOMContentLoaded", ()=>setTimeout(()=>navFromHash(NAV_START_HASH),0));
+window.addEventListener("hashchange", navFromHash);
 
 /* ---------- démarrage ---------- */
 // Mises à jour automatiques : on vérifie la nouvelle version au lancement et au retour dans l'app,

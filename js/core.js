@@ -191,7 +191,7 @@ function renderTop(v){
   topEl.className = "top"+(v.largeTitle?"":" no-lt")+(v.univ&&!v.sub?" has-univ":"");
   topEl.innerHTML = `<div class="top-l">${left}</div><div class="top-title" aria-hidden="true">${esc(title)}</div><div class="top-r">${v.top?v.top():""}</div>`;
 }
-const versionFooter = () => `<p class="ver">Shakies &amp; Foodies · version ${esc(APP_VERSION)} · <button class="ver-data" data-act="dataMenu">Mes données</button></p>`;
+const versionFooter = () => `<p class="ver"><span>Shakies &amp; Foodies · version ${esc(APP_VERSION)}</span> <button class="ver-data" data-act="dataMenu">Mes données</button></p>`;
 function render(){
   const v=viewDef();
   document.body.classList.toggle("u-chef", state.univers==="chef");
@@ -220,6 +220,8 @@ function navSync(){
 }
 window.addEventListener("popstate", ()=>{
   if(navIgnorePop){ navIgnorePop=false; navSync(); return; }
+  // adresse d'une autre fiche tapée ou collée : c'est hashchange qui l'ouvre, pas un retour
+  if(/^#\/recette\//.test(location.hash) && location.hash!==navHash()) return;
   // geste retour : même chemin que le bouton retour Android (feuille, mode cuisine, éditeur, sous-vue, onglet)
   if(!window.appBack || !window.appBack()) return;
   if(!history.state?.sub && (state.stack.length>0 || state.view!=="discover")) history.pushState({sub:true}, "", location.pathname+location.search+navHash());

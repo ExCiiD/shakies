@@ -46,7 +46,7 @@ function edImportBanner(imp, shakie){
   if(!imp) return "";
   // plat : ingrédients trouvés mais aucune étape => avertissement net (la 1re étape reprend le texte non reconnu, s'il y en a)
   if(imp.found && !shakie && !imp.nSteps)
-    return `<div class="warn ed-banner ed-banner-strong">${icon("alert",{size:18})}<span><b>J'ai trouvé ${plural(imp.nIng||0,"ingrédient")} mais pas d'étapes : vérifie et complète.</b>${imp.rawStep?" La première étape reprend le reste du texte de la description : découpe-la ou corrige-la.":" Ajoute les étapes à la main."}</span></div>`;
+    return `<div class="warn ed-banner ed-banner-strong">${icon("alert",{size:18})}<span><b>J'ai trouvé ${plural(imp.nIng||0,"ingrédient")}, mais pas d'étapes.</b>${imp.rawStep?" La première étape reprend le reste de la description : découpe-la ou corrige-la.":" Ajoute-les à la main."}</span></div>`;
   return imp.found
     ? `<div class="tip ed-banner">${icon("sparkles",{size:18})}<span>Recette lue dans la description${imp.platform?` ${imp.platform==="Instagram"||imp.platform==="Facebook"?"d'":"de "}${esc(imp.platform)}`:""}. Vérifie les quantités${shakie?"":" et les étapes"} avant d'enregistrer.</span></div>`
     : `<div class="warn ed-banner ed-banner-strong">${icon("alert",{size:18})}<span><b>${imp.noDesc?"Description non lue.":"Pas de recette dans la description."}</b> ${imp.url?"Le nom et le lien sont remplis":"Le nom est rempli"} : ajoute les ingrédients et les étapes à la main.</span></div>`;

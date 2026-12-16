@@ -1,7 +1,7 @@
 /* ============================================================
-   Données de l'utilisateur : sauvegarde, restauration, réinitialisation, écran de secours.
+   Données de l'utilisateur : sauvegarde, restauration, réinitialisation, écran de secours.
    Tout vit dans le localStorage de l'app (favoris, semaine, recettes perso, réglages).
-   Chargé en dernier : les réglages lus au démarrage sont vérifiés ici, une fois tout le modèle connu.
+   Chargé en dernier : les réglages lus au démarrage sont vérifiés ici, une fois tout le modèle connu.
    ============================================================ */
 const DATA = {
   FORMAT: "shakies-sauvegarde",
@@ -19,7 +19,7 @@ const DATA = {
     if(window.Android?.saveText){ try{ toast(window.Android.saveText(name, txt)); return; }catch(e){} }
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"})); a.download=name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-    toast(`Sauvegarde téléchargée : ${name}`);
+    toast(`Sauvegarde téléchargée : ${name}`);
   },
   // contenu d'une sauvegarde → {data} ou message d'erreur
   parse(txt){
@@ -33,10 +33,10 @@ const DATA = {
     try{
       DATA.keys().forEach(k=>localStorage.removeItem(k));
       Object.entries(r.data).filter(([k])=>DATA.KEYS.includes(k)).forEach(([k,v])=>localStorage.setItem(k, JSON.stringify(v)));
-    }catch(e){ // mémoire pleine : on remet tout comme avant
+    }catch(e){ // mémoire pleine : on remet tout comme avant
       DATA.keys().forEach(k=>localStorage.removeItem(k));
       Object.entries(before).forEach(([k,v])=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} });
-      toast("Restauration impossible : la mémoire de l'app est pleine."); return false;
+      toast("Restauration impossible : la mémoire de l'app est pleine."); return false;
     }
     location.reload(); return true;
   },
@@ -45,17 +45,17 @@ const DATA = {
   /* feuille « Mes données » (pied de page des onglets) */
   sheetHTML(){
     const n=DATA.keys().length;
-    return `<p class="data-p">Tes favoris, ta semaine et tes recettes perso restent sur ce téléphone. Garde une sauvegarde : elle sert si tu changes de téléphone ou réinstalles l'app.</p>
+    return `<p class="data-p">Tes favoris, ta semaine et tes recettes perso restent sur cet appareil. Garde une sauvegarde : elle sert si tu changes d'appareil ou réinstalles l'app.</p>
       ${UI.group(
           UI.row({title:"Sauvegarder mes données", sub:"Un fichier .json dans Téléchargements", lead:icon("download"), act:"dataSave"})
         + `<label class="row data-file">${`<span class="row-lead">${icon("import")}</span>`}<span class="row-main"><span class="row-title">Restaurer une sauvegarde</span><span class="row-sub">Remplace les données actuelles</span></span><input type="file" accept="application/json,.json" data-change="dataFile" hidden></label>`
         + UI.row({title:"Coller une sauvegarde", sub:"Si le choix de fichier ne marche pas", lead:icon("copy"), act:"dataPaste"}))}
-      ${UI.group(UI.row({title:`<span class="rc-danger">Tout effacer</span>`, sub:`${plural(n,"donnée")} enregistrée${n>1?"s":""} sur ce téléphone`, lead:icon("trash"), act:"dataReset"}))}`;
+      ${UI.group(UI.row({title:`<span class="rc-danger">Effacer mes données</span>`, sub:`${plural(n,"donnée")} enregistrée${n>1?"s":""} sur cet appareil`, lead:icon("trash"), act:"dataReset"}))}`;
   },
   confirmRestore(txt){
     const r=DATA.parse(txt); if(r.error) return toast(r.error);
-    const when=r.date ? new Date(r.date).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : "date inconnue";
-    openSheet(`<p class="data-p">Sauvegarde du ${esc(when)}${r.version?` (version ${esc(r.version)})`:""}. Elle remplace tout ce qui est enregistré maintenant sur ce téléphone.</p>
+    const when=r.date ? new Date(r.date).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}) : "date inconnue";
+    openSheet(`<p class="data-p">Sauvegarde du ${esc(when)}${r.version?` (version ${esc(r.version)})`:""}. Elle remplace tout ce qui est enregistré maintenant sur cet appareil.</p>
       <div class="data-btns">${UI.button("Restaurer",{act:"dataRestoreOk",variant:"primary",full:true})}${UI.button("Annuler",{act:"sheetClose",variant:"secondary",full:true})}</div>`,
       {title:"Restaurer cette sauvegarde ?"});
     DATA._pending=txt;
@@ -71,7 +71,7 @@ const DATA = {
       <div class="data-btns">
         <button class="btn btn-primary btn-full" data-act="dataSave"><span>Sauvegarder mes données</span></button>
         <button class="btn btn-secondary btn-full" data-act="dataRetry"><span>Réessayer</span></button>
-        <button class="btn btn-danger btn-full" data-act="dataReset"><span>Tout effacer</span></button>
+        <button class="btn btn-danger btn-full" data-act="dataReset"><span>Effacer mes données</span></button>
       </div>
       <p class="data-err">${esc(String(err&&err.message||err||""))}</p></div>`;
   },
@@ -87,9 +87,9 @@ ACTIONS.dataPasteGo = () => { const t=$("#dataTa")?.value||""; if(!t.trim()) ret
 ACTIONS.dataRestoreOk = () => { const t=DATA._pending; DATA._pending=null; UI.closeSheet(); if(t) DATA.restore(t); };
 ACTIONS.dataReset = () => {
   const go=()=>{ UI.closeSheet(); DATA.reset(); };
-  openSheet(`<p class="data-p">Favoris, semaine, recettes perso et réglages seront effacés de ce téléphone. Les recettes de l'app restent. Pense à sauvegarder avant.</p>
-    <div class="data-btns">${UI.button("Tout effacer",{act:"dataResetOk",variant:"danger",full:true})}${UI.button("Annuler",{act:"sheetClose",variant:"secondary",full:true})}</div>`,
-    {title:"Tout effacer ?"});
+  openSheet(`<p class="data-p">Favoris, semaine, recettes perso et réglages seront effacés de cet appareil. Les recettes de l'app restent. Pense à sauvegarder avant.</p>
+    <div class="data-btns">${UI.button("Effacer mes données",{act:"dataResetOk",variant:"danger",full:true})}${UI.button("Annuler",{act:"sheetClose",variant:"secondary",full:true})}</div>`,
+    {title:"Effacer mes données ?"});
   ACTIONS.dataResetOk = go;
 };
 

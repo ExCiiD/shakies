@@ -6,13 +6,17 @@
 :root{
   /* surfaces et texte */
   --bg:#f2f0ea; --surf:#ffffff; --surf2:#f7f6f2; --surf3:#ebe8e0;
-  --ink:#1c1a17; --mut:#6e6a63; --line:#e4e1d9; --hairline:1px solid var(--line);
-  /* couleurs d'univers et d'état */
-  --pitaya:#d62f68; --pitaya-tint:#fde7ee;
-  --combava:#3d7a36; --combava-tint:#e6f1e1;
+  --ink:#1c1a17; --mut:#65615a; --line:#e4e1d9; --hairline:1px solid var(--line);
+  /* couleurs d'univers et d'état
+     --accent : fonds, traits, icônes ; --accent-ink : l'accent utilisé comme TEXTE (AA ≥ 4,5:1).
+     Clair : #b4204f = 5,65 sur #f2f0ea, 6,44 sur #fff, 5,47 sur #fde7ee, 5,26 sur #ebe8e0 ;
+             #2f6a29 = 5,73 sur #f2f0ea, 6,53 sur #fff, 5,61 sur #e6f1e1, 5,34 sur #ebe8e0.
+     --mut #65615a : 5,03 sur #ebe8e0 (segment inactif), 5,40 sur #f2f0ea, 6,16 sur #fff. */
+  --pitaya:#d62f68; --pitaya-tint:#fde7ee; --pitaya-ink:#b4204f;
+  --combava:#3d7a36; --combava-tint:#e6f1e1; --combava-ink:#2f6a29;
   --curcuma:#e9a23b; --curcuma-ink:#7a4b00; --curcuma-tint:#fbefd9;
   --danger:#b3261e; --danger-tint:#fbe4e2;
-  --accent:var(--pitaya); --accent-tint:var(--pitaya-tint); --on-accent:#ffffff;
+  --accent:var(--pitaya); --accent-tint:var(--pitaya-tint); --accent-ink:var(--pitaya-ink); --on-accent:#ffffff;
   --on-ink:#ffffff;
   /* typographie */
   --font-serif:"Instrument Serif", "Iowan Old Style", Georgia, serif;
@@ -36,8 +40,10 @@
   :root{
     --bg:#0f0e0c; --surf:#1b1a17; --surf2:#242320; --surf3:#2e2c28;
     --ink:#f3f1ec; --mut:#a5a097; --line:#2e2c28;
-    --pitaya:#f0558a; --pitaya-tint:#3a1622;
-    --combava:#7cc06f; --combava-tint:#18291a;
+    /* sombre : l'accent est assez clair pour servir de texte
+       (#f0558a = 5,85 sur #0f0e0c, 5,28 sur #1b1a17, 4,84 sur #3a1622, 4,77 sur #242320 ; #7cc06f ≥ 7:1) */
+    --pitaya:#f0558a; --pitaya-tint:#3a1622; --pitaya-ink:#f0558a;
+    --combava:#7cc06f; --combava-tint:#18291a; --combava-ink:#7cc06f;
     --curcuma-ink:#f3c27a; --curcuma-tint:#33260f;
     --danger:#ff8a80; --danger-tint:#3b1714;
     --on-accent:#16130f; --on-ink:#16130f;
@@ -47,5 +53,5 @@
   }
 }
 @media (min-width:760px){ :root{ --gutter:24px; } }
-body.u-chef{ --accent:var(--combava); --accent-tint:var(--combava-tint); }
-body[data-view="week"]{ --accent:var(--ink); --accent-tint:var(--surf3); --on-accent:var(--bg); }
+body.u-chef{ --accent:var(--combava); --accent-tint:var(--combava-tint); --accent-ink:var(--combava-ink); }
+body[data-view="week"]{ --accent:var(--ink); --accent-tint:var(--surf3); --accent-ink:var(--ink); --on-accent:var(--bg); }

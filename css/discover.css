@@ -19,7 +19,7 @@
                    linear-gradient(180deg, var(--accent-tint), var(--surf) 78%)}
 }
 .hero-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);min-height:36px}
-.hero-kicker{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:600;color:var(--accent);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-kicker{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:600;color:var(--accent-ink);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-kicker .ic{flex:none}
 
 /* pastille de saison (curcuma) */
@@ -34,7 +34,7 @@
 
 /* pastilles du haut (Fêtes, De saison) ; « Fêtes » prend l'accent de l'univers */
 .hero-pills{flex:none;display:inline-flex;align-items:center;gap:6px}
-.season.fetes.on{background:var(--accent-tint);color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+.season.fetes.on{background:var(--accent-tint);color:var(--accent-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
 .season.fetes b{background:var(--accent);color:var(--on-accent)}
 /* scène étroite avec les deux pastilles (Shakies pendant les fêtes) : le sur-titre s'efface, les pastilles restent lisibles */
 @container (max-width:360px){
@@ -65,26 +65,27 @@
 .hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 0;margin-top:var(--sp2);font-size:var(--fs-xs);font-weight:600;color:var(--ink)}
 .hero-meta span+span::before{content:"·";margin:0 8px;color:var(--mut);font-weight:400}
 .hero-cta{display:flex;align-items:center;gap:var(--sp2);width:100%;max-width:380px;margin-top:var(--sp4)}
-.hero-cta .hero-go{flex:1;min-height:52px;border-radius:16px;font-size:var(--fs-lg)}
+.hero-cta .hero-go{flex:1;min-width:0;min-height:52px;padding:0 14px;border-radius:16px;font-size:var(--fs-lg)}
+.hero-cta .hero-go span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hero-cta .iconbtn-lg{flex:none}
 .hero-hint{margin-top:var(--sp3);font-size:var(--fs-xs);color:var(--mut);max-width:32ch}
 
 /* bouton + (ajouter à la semaine) */
 .disc-add{position:relative}
-.disc-add.is-on{color:var(--accent);box-shadow:var(--shadow-2), inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
+.disc-add.is-on{color:var(--accent-ink);box-shadow:var(--shadow-2), inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
 .disc-badge{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-pill);
   background:var(--accent);color:var(--on-accent);font:700 12px/20px var(--font-sans);font-style:normal;text-align:center;
   box-shadow:0 0 0 2px var(--surf)}
-.disc-add.pop{animation:discPop 320ms var(--ease)}
+.disc-add.pop{animation:discPop var(--dur-2) var(--ease)}
 @keyframes discPop{40%{transform:scale(1.12)}}
 
 /* arrivée et départ (changer de recette) */
-.hero.enter .hero-info>*{animation:discUp 340ms var(--ease) both}
+.hero.enter .hero-info>*{animation:discUp var(--dur-2) var(--ease) both}
 .hero.enter .hero-info>:nth-child(2){animation-delay:40ms}
 .hero.enter .hero-info>:nth-child(3){animation-delay:80ms}
 .hero.enter .hero-info>:nth-child(4){animation-delay:110ms}
-.hero.enter .hero-top .hero-kicker{animation:discFade 300ms var(--ease) both}
-.hero-photo.enter{animation:discPhoto 380ms var(--ease) both}
+.hero.enter .hero-top .hero-kicker{animation:discFade var(--dur-2) var(--ease) both}
+.hero-photo.enter{animation:discPhoto var(--dur-2) var(--ease) both}
 @keyframes discUp{from{opacity:0;transform:translateY(8px)}}
 @keyframes discFade{from{opacity:0}}
 @keyframes discPhoto{from{opacity:0;transform:scale(.96)}}
@@ -93,11 +94,11 @@
 .hero.leaving .hero-cup:not(.shake){opacity:0;transform:scale(.92)}
 
 /* ---------- rail « Ça pourrait te plaire » ---------- */
-.rail{position:sticky;top:calc(var(--top-h) + env(safe-area-inset-top) + var(--sp1));display:flex;flex-direction:column;align-items:center;min-width:0;
+.rail{position:sticky;top:calc(var(--top-h) + env(safe-area-inset-top) + var(--sp1) + var(--timers-h,0px));display:flex;flex-direction:column;align-items:center;min-width:0;
   max-height:calc(100dvh - var(--top-h) - var(--nav-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)}
 .rail-head{display:flex;align-items:center;justify-content:center;width:100%}
 .rail-title{display:none;font:400 var(--fs-title)/1.1 var(--font-serif)}
-.rail-toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:44px;min-height:var(--tap);border-radius:var(--r-ctl);color:var(--accent)}
+.rail-toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:44px;min-height:var(--tap);border-radius:var(--r-ctl);color:var(--accent-ink)}
 .rail-toggle:active{background:var(--surf3)}
 .rail-chev{color:var(--mut);transition:transform var(--dur-3) var(--ease)}
 .rail-closed .rail-chev{transform:rotate(180deg)}
@@ -111,7 +112,8 @@
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.06), var(--shadow-1);transition:transform var(--dur-1) var(--ease)}
 .rail-item:active .rail-tile{transform:scale(.92)}
 .rail-emo{font-size:1.5rem;line-height:1}
-.rail-tile .ph{z-index:1}
+/* photo : remplit la vignette par-dessus l'emoji (repli si l'image manque) */
+.rail-tile .ph{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
 .rail-text{display:none;min-width:0;flex-direction:column}
 .rail-name{font-size:15px;font-weight:500;line-height:1.25;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rail-meta{font-size:var(--fs-xs);color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

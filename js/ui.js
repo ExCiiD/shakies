@@ -41,9 +41,20 @@ const UI = {
     const tag=act?"button":"div";
     return `<${tag} class="row" ${attrs({"data-act":act,"data-id":id})}>${lead?`<span class="row-lead">${lead}</span>`:""}<span class="row-main"><span class="row-title">${title}</span>${sub?`<span class="row-sub">${sub}</span>`:""}</span>${trail?`<span class="row-trail">${trail}</span>`:""}${chevron?icon("chevron",{size:18,cls:"row-chev"}):""}</${tag}>`;
   },
-  /* Ligne à case à cocher */
-  checkRow({title, sub, trail, checked, act="check", id, lead}={}){
-    return `<li class="row row-check${checked?" done":""}" role="checkbox" aria-checked="${!!checked}" tabindex="0" ${attrs({"data-act":act,"data-id":id})}><span class="box">${icon("check",{size:16,stroke:2.6})}</span>${lead?`<span class="row-lead">${lead}</span>`:""}<span class="row-main"><span class="row-title">${title}</span>${sub?`<span class="row-sub">${sub}</span>`:""}</span>${trail?`<span class="row-trail">${trail}</span>`:""}</li>`;
+  /* Ligne à case à cocher.
+     Seule la case (ou le numéro passé en lead) est le contrôle : un <button role="checkbox"> de 44 × 44 px qui porte data-act / data-id.
+     Le texte reste hors du contrôle : il peut contenir d'autres boutons (durées → minuteurs).
+     label : nom accessible de la case (sinon, le texte de la ligne via aria-labelledby).
+     rowTap (défaut true) : toucher le texte coche aussi ; à couper quand la ligne contient des boutons. */
+  checkRow({title, sub, trail, checked, act="check", id, lead, label, rowTap=true}={}){
+    const tid="ck"+(++UI._ckN);
+    return `<li class="row row-check${checked?" done":""}${rowTap?" tap":""}"><button type="button" class="ck-hit" role="checkbox" aria-checked="${!!checked}" ${label?`aria-label="${esc(label)}"`:`aria-labelledby="${tid}"`} ${attrs({"data-act":act,"data-id":id})}><span class="box">${icon("check",{size:16,stroke:2.6})}</span>${lead?`<span class="row-lead">${lead}</span>`:""}</button><span class="row-main"><span class="row-title" id="${tid}">${title}</span>${sub?`<span class="row-sub">${sub}</span>`:""}</span>${trail?`<span class="row-trail">${trail}</span>`:""}</li>`;
+  },
+  _ckN: 0,
+  /* État d'une ligne à cocher : el = la case ou la ligne */
+  setChecked(el, on){
+    const row=el.closest(".row-check")||el, box=row.querySelector('[role="checkbox"]')||el;
+    row.classList.toggle("done",!!on); box.setAttribute("aria-checked",!!on);
   },
   /* Carte (surface blanche) */
   card(inner, {title, cls}={}){ return `<section class="panel${cls?" "+cls:""}">${title?`<h3>${title}</h3>`:""}${inner}</section>`; },
@@ -140,5 +151,11 @@ const openSheet = UI.openSheet, closeSheet = () => UI.closeSheet(), toast = UI.t
 ACTIONS.sheetClose = () => UI.closeSheet();
 ACTIONS.scrollRow = el => { const c=el.parentElement.querySelector(".chips"); c.scrollBy({left:+el.dataset.id*c.clientWidth*.7}); };
 // ligne à cocher simple (ingrédients, étapes) : état visuel seulement
-ACTIONS.check = el => { const on=!el.classList.contains("done"); el.classList.toggle("done",on); el.setAttribute("aria-checked",on); };
+ACTIONS.check = el => UI.setChecked(el, el.getAttribute("aria-checked")!=="true");
+// ligne à cocher « .tap » : toucher le texte (hors bouton / lien) revient à toucher la case
+document.addEventListener("click", e=>{
+  const row=e.target.closest?.(".row-check.tap");
+  if(!row || e.target.closest("button,a,input,select,textarea,label")) return;
+  row.querySelector(".ck-hit")?.click();
+});
 window.addEventListener("resize", ()=>document.querySelectorAll(".scroller .chips").forEach(c=>c.dispatchEvent(new Event("scroll"))));

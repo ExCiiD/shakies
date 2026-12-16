@@ -4,12 +4,14 @@
    ============================================================ */
 
 /* ---------- recherche + rang de filtres (collés sous la barre du haut) ---------- */
-.rc-tools{position:sticky;top:calc(var(--top-h) + env(safe-area-inset-top));z-index:15;margin:0 calc(var(--gutter)*-1);padding:4px var(--gutter) 0;
+.rc-tools{position:sticky;top:calc(var(--top-h) + env(safe-area-inset-top) + var(--timers-h,0px));z-index:15;margin:0 calc(var(--gutter)*-1);padding:4px var(--gutter) 0;
   background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
 .rc-search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rc-search-x{flex:none;display:grid;place-items:center;width:28px;height:28px;margin-right:-4px;border-radius:var(--r-pill);background:var(--mut);color:var(--surf);
   transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
 .rc-search-x .ic{width:14px;height:14px}
+.rc-search-x{position:relative}
+.rc-search-x::after{content:"";position:absolute;inset:-8px}
 .rc-search input:placeholder-shown + .rc-search-x{opacity:0;transform:scale(.6);pointer-events:none}
 .rc-frow{display:flex;gap:var(--sp2);overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gutter)*-1);padding:10px var(--gutter)}
 .rc-frow::-webkit-scrollbar{display:none}
@@ -19,7 +21,7 @@
 .rc-fbtn.on{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .rc-fcount{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--accent);color:var(--on-accent);
   font-size:12px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
-.rc-active{background:var(--accent-tint);color:var(--accent);padding-right:10px}
+.rc-active{background:var(--accent-tint);color:var(--accent-ink);padding-right:10px}
 .rc-active .ic{opacity:.8}
 .rc-fbtn:active,.rc-active:active{transform:scale(.96)}
 
@@ -50,7 +52,7 @@
 .rc-fav::before{content:"";position:absolute;inset:6px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--surf) 82%,transparent);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--shadow-1);transition:transform var(--dur-1) var(--ease)}
 .rc-fav .ic{position:relative}
-.rc-fav.on{color:var(--accent)}
+.rc-fav.on{color:var(--accent-ink)}
 .rc-fav:active::before{transform:scale(.88)}
 .rc-fav.on .ic{animation:rcPop var(--dur-3) var(--ease)}
 @keyframes rcPop{40%{transform:scale(1.25)}}
@@ -71,7 +73,7 @@
 .rc-title{padding:var(--sp4) 0 0}
 .rc-title .recipe-title{font-size:clamp(32px,8.5vw,44px)}
 .rc-sub{color:var(--mut);font-size:15px;margin-top:6px;max-width:60ch}
-.rc-occ{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--fs-xs);font-weight:600;color:var(--accent)}
+.rc-occ{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--fs-xs);font-weight:600;color:var(--accent-ink)}
 .rc-occ .ic{flex:none}
 
 .rc-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:var(--sp4);background:var(--surf);border-radius:var(--r-card);box-shadow:var(--shadow-1)}
@@ -81,7 +83,7 @@
 .rc-facts b{display:block;font-size:15px;font-weight:600;line-height:1.25;margin-top:1px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .rc-hint{font-size:var(--fs-xs);color:var(--mut);margin-top:var(--sp2)}
 .rc-mr{display:flex;gap:6px;align-items:flex-start;margin-top:var(--sp3)}
-.rc-mr .ic{margin-top:1px;color:var(--accent)}
+.rc-mr .ic{margin-top:1px;color:var(--accent-ink)}
 
 .rc-sec{margin-top:var(--sp6)}
 .rc-sec-head{display:flex;align-items:baseline;gap:8px;margin-bottom:var(--sp2)}
@@ -95,16 +97,20 @@
 .rc-list .q{font-weight:600;margin-right:2px}
 .rc-layer{font-size:var(--fs-xs);color:var(--mut)}
 /* étapes cochables : numéro à la place de la case */
+/* étapes : le numéro est la case (bouton 44 × 44 px) ; le texte ne coche pas (il contient les durées) */
 .rc-stepsck .row-check .box{display:none}
+.rc-stepsck .ck-hit{margin-right:-8px}
 .rc-stepsck .num{width:26px;height:26px;border-radius:8px;background:var(--surf2);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--mut);margin-top:-1px;
-  transition:background-color var(--dur-1) var(--ease),color var(--dur-1)}
-.rc-stepsck .row-check.done .num{background:var(--accent);color:var(--on-accent)}
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mut) 40%,transparent);
+  transition:background-color var(--dur-1) var(--ease),color var(--dur-1),box-shadow var(--dur-1)}
+.rc-stepsck .row-check.done .num{background:var(--accent);color:var(--on-accent);box-shadow:none}
 .rc-stepsck .row-check + .row-check::before{left:38px}
-.rc-stepsck .row-lead{align-self:flex-start}
-/* durée touchable → minuteur */
-.rc-dur{display:inline-flex;align-items:center;gap:4px;vertical-align:baseline;padding:1px 8px 1px 6px;margin:0 1px;border-radius:var(--r-pill);
-  background:var(--accent-tint);color:var(--accent);font-weight:600;font-size:.94em;line-height:1.5;font-variant-numeric:tabular-nums;
+.rc-stepsck .row-lead{align-self:center}
+/* durée touchable → minuteur ; zone de toucher 44 px de haut (pseudo-élément), la pastille reste compacte */
+.rc-dur{position:relative;display:inline-flex;align-items:center;gap:4px;vertical-align:baseline;padding:1px 8px 1px 6px;margin:0 1px;border-radius:var(--r-pill);
+  background:var(--accent-tint);color:var(--accent-ink);font-weight:600;font-size:.94em;line-height:1.5;font-variant-numeric:tabular-nums;
   transition:transform var(--dur-1) var(--ease)}
+.rc-dur::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:max(100%,var(--tap));transform:translateY(-50%)}
 .rc-dur .ic{width:15px;height:15px;align-self:center}
 .rc-dur:active{transform:scale(.94)}
 /* étapes du shakie */
@@ -136,12 +142,12 @@
 .rc-video-frame.idle .rc-video-t{margin-top:0}
 .rc-video-frame.idle .rc-video-tx{align-items:flex-start}
 .rc-video-link{display:flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tap);margin:4px auto 0;padding:0 12px;
-  font-size:var(--fs-sm);font-weight:600;color:var(--accent);border-radius:var(--r-ctl)}
+  font-size:var(--fs-sm);font-weight:600;color:var(--accent-ink);border-radius:var(--r-ctl)}
 .rc-video.is-link .rc-video-link{margin:0;background:var(--surf);box-shadow:var(--shadow-1);width:100%;border-radius:var(--r-card)}
 
 /* barre fixe */
 .actionbar .rc-wk{flex:1.45;min-width:0}
-.actionbar .rc-cookbtn{flex:1;min-width:0;background:var(--accent-tint);color:var(--accent);box-shadow:none}
+.actionbar .rc-cookbtn{flex:1;min-width:0;background:var(--accent-tint);color:var(--accent-ink);box-shadow:none}
 .actionbar .btn{font-size:var(--fs-md);padding:0 14px}
 .actionbar .rc-wk.stepper{padding:0 2px}
 .actionbar .stepper-val{font-size:var(--fs-sm)}
@@ -159,7 +165,7 @@
 }
 @media (min-width:900px){
   .rc-detail{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--sp8);align-items:start}
-  .rc-top{position:sticky;top:calc(var(--top-h) + env(safe-area-inset-top) + 8px)}
+  .rc-top{position:sticky;top:calc(var(--top-h) + env(safe-area-inset-top) + 8px + var(--timers-h,0px))}
   .rc-top:has(.rc-video-frame){position:static}
   .rc-scene{height:min(52vh,420px)}
   .rc-detail #rcBody{padding-top:var(--sp2)}
@@ -185,13 +191,13 @@ body.rc-cooking{overflow:hidden}
 .rc-cook-body.in-l{animation:rcInL var(--dur-2) var(--ease)}
 @keyframes rcInR{from{opacity:0;transform:translateX(28px)}}
 @keyframes rcInL{from{opacity:0;transform:translateX(-28px)}}
-.rc-cook-kicker{font-size:15px;font-weight:600;color:var(--accent);margin-bottom:var(--sp3)}
+.rc-cook-kicker{font-size:15px;font-weight:600;color:var(--accent-ink);margin-bottom:var(--sp3)}
 .rc-cook-kicker span{color:var(--mut);font-weight:500}
 .rc-cook-text{font-size:clamp(23px,6.4vw,32px);line-height:1.42;font-weight:450;letter-spacing:-.01em;text-wrap:pretty}
 .rc-cook-text .rc-dur{font-size:.8em}
 .rc-cook-lead{font-size:var(--fs-lg);color:var(--mut)}
 .rc-cook-lead b{color:var(--ink)}
-.rc-cook-done{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--accent-tint);color:var(--accent);margin-bottom:var(--sp4)}
+.rc-cook-done{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--accent-tint);color:var(--accent-ink);margin-bottom:var(--sp4)}
 .rc-cook-ings{margin-top:var(--sp6)}
 .rc-cook-ings h3{font-size:var(--fs-sm);font-weight:600;color:var(--mut);margin:0 0 var(--sp2) 2px}
 .rc-cook-ings .row-title{font-size:var(--fs-lg)}
@@ -210,12 +216,15 @@ body.rc-cooking{overflow:hidden}
   width:max-content;max-width:calc(100vw - 2*var(--gutter));pointer-events:none}
 .rc-timers:empty{display:none}
 body.rc-cooking .rc-timers{top:auto;bottom:calc(env(safe-area-inset-bottom) + 92px)}
+/* place réservée (--timers-h, posé par RV.timerSpace) : les minuteurs ne masquent ni le haut de la fiche ni le bas du mode cuisine */
+body.has-timers main{padding-top:var(--timers-h,0px)}
+body.has-timers .rc-cook-body{padding-bottom:calc(var(--sp8) + var(--timers-h,0px))}
 @media (min-width:900px){ body:not(.rc-cooking) .rc-timers{left:calc(50% + var(--side-w)/2)} }
-.rc-timer{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 14px;border-radius:var(--r-pill);
+.rc-timer{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 0 0 14px;border-radius:var(--r-pill);
   background:var(--ink);color:var(--on-ink);box-shadow:var(--shadow-3);font-size:var(--fs-sm);font-weight:600;animation:rcTimerIn var(--dur-2) var(--ease)}
 .rc-timer-l{min-width:0;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;opacity:.8}
 .rc-timer-t{font-variant-numeric:tabular-nums;font-size:var(--fs-md)}
-.rc-timer-x{width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-pill)}
+.rc-timer-x{width:var(--tap);height:var(--tap);display:grid;place-items:center;border-radius:var(--r-pill)}
 .rc-timer-x:active{background:rgba(127,127,127,.25)}
 .rc-timer.done{background:var(--accent);color:var(--on-accent);animation:rcRing 1s var(--ease) infinite}
 .rc-timer.done .rc-timer-l{opacity:1}
@@ -229,12 +238,12 @@ body.rc-cooking .rc-timers{top:auto;bottom:calc(env(safe-area-inset-bottom) + 92
 
 /* ---------- Nombre de personnes (plats, js/qty-engine.js) ---------- */
 .rc-ppl{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);background:var(--surf);border-radius:var(--r-card);box-shadow:var(--shadow-1);padding:4px}
-.rc-ppl .iconbtn{width:44px;height:44px;border-radius:var(--r-ctl);background:var(--accent-tint);color:var(--accent)}
+.rc-ppl .iconbtn{width:44px;height:44px;border-radius:var(--r-ctl);background:var(--accent-tint);color:var(--accent-ink)}
 .rc-ppl .iconbtn:disabled{opacity:.35;background:var(--surf2);color:var(--mut)}
 .rc-ppl-n{font-size:var(--fs-md);color:var(--mut);font-variant-numeric:tabular-nums}
 .rc-ppl-n b{font-size:22px;font-weight:700;color:var(--ink);margin-right:4px}
 .rc-base{margin:var(--sp2) 2px var(--sp3)!important}
-.rc-link{font:inherit;color:var(--accent);text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:6px 2px;margin:-6px 0;cursor:pointer}
+.rc-link{font:inherit;color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:6px 2px;margin:-6px 0;cursor:pointer}
 .rc-note{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-sm);line-height:1.45;color:var(--curcuma-ink);background:var(--curcuma-tint);border-radius:var(--r-ctl);padding:10px 12px;margin:0 0 var(--sp3)}
 .rc-note .ic{flex:none;margin-top:2px}
 .rc-qnote{display:block;font-size:var(--fs-xs);color:var(--mut);margin-top:1px}

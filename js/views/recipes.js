@@ -188,7 +188,12 @@ RV.applyFilters = () => { RV.refreshResults(); RV.refreshSheet(); };
 /* ---------- Fiche recette ---------- */
 RV.checked = (id, k) => !!RV.checks[id]?.has(k);
 RV.toggleCheck = (id, k) => { const s=RV.checks[id]||(RV.checks[id]=new Set()); s.has(k)?s.delete(k):s.add(k); return s.has(k); };
-RV.ckRow = (id, k, title, o={}) => UI.checkRow({title, act:"rcCheck", id:id+"|"+k, checked:RV.checked(id,k), ...o});
+// étape (k = "s:n") : la case est le numéro ; le texte (qui contient les boutons de durée) ne coche pas
+RV.ckRow = (id, k, title, o={}) => {
+  const step=/^s:/.test(k);
+  return UI.checkRow({title, act:"rcCheck", id:id+"|"+k, checked:RV.checked(id,k),
+    ...(step?{label:`Étape ${+k.slice(2)+1} faite`, rowTap:false}:{}), ...o});
+};
 
 // durées dans un texte (« 10 min », « 20 à 25 min », « 1 h 30 », « 45 s ») → minuteurs
 RV.DUR_RE = /(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*(\d+(?:[.,]\d+)?))?\s*(minutes?|mins?|heures?|h(?:\s*(\d{2}))?|secondes?|sec|s)(?![a-zà-ÿ])/gi;
@@ -513,8 +518,8 @@ RV.wake = async on => {
 };
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && RV.cook.el) RV.wake(true); });
 // cases cochées dans le mode cuisine → reportées dans la fiche
-RV.refreshChecks = () => app.querySelectorAll('[data-act="rcCheck"]').forEach(li=>{
-  const [id,k]=li.dataset.id.split("|"), on=RV.checked(id,k); li.classList.toggle("done",on); li.setAttribute("aria-checked",on); });
+RV.refreshChecks = () => app.querySelectorAll('[data-act="rcCheck"]').forEach(b=>{
+  const [id,k]=b.dataset.id.split("|"); UI.setChecked(b, RV.checked(id,k)); });
 document.addEventListener("keydown", e=>{
   if(!RV.cook.el || document.querySelector("#sheets .sheet")) return;
   if(e.key==="Escape"){ e.stopPropagation(); RV.cookClose(); }
@@ -533,7 +538,7 @@ RV.timerStart = (sec, label) => {
   RV.timers.push(t); RV.timerDraw();
   clearInterval(RV._tick); RV._tick=setInterval(RV.timerTick, 500);
   RV.audio(); // débloque le son pendant le geste de l'utilisateur
-  toast(`Minuteur lancé : ${RV.fmt(sec)}`);
+  // pas de toast « Minuteur lancé » : la pastille du minuteur qui apparaît suffit
 };
 RV.timerTick = () => {
   const now=Date.now();
@@ -551,6 +556,13 @@ RV.timerDraw = () => {
   h.innerHTML=RV.timers.map(t=>`<div class="rc-timer${t.done?" done":""}">
     ${icon("timer",{size:18})}<span class="rc-timer-l">${esc(t.label)}</span><b class="rc-timer-t">${t.done?"Terminé":RV.fmt((t.end-now)/1000)}</b>
     <button class="rc-timer-x" data-act="rcTimerStop" data-id="${t.id}" aria-label="${t.done?"Fermer le minuteur":"Arrêter le minuteur"}">${icon("close",{size:16,stroke:2.2})}</button></div>`).join("");
+  RV.timerSpace();
+};
+// place réservée aux minuteurs flottants (--timers-h) : la fiche descend sous eux, le mode cuisine garde ses boutons visibles
+RV.timerSpace = () => {
+  const h=$("#rcTimers"), n=RV.timers.length;
+  document.body.classList.toggle("has-timers", !!n);
+  document.body.style.setProperty("--timers-h", n&&h ? (h.offsetHeight+16)+"px" : "0px");
 };
 RV.audio = () => { try{ RV._ac=RV._ac||new (window.AudioContext||window.webkitAudioContext)(); RV._ac.resume?.(); }catch(e){} return RV._ac; };
 RV.ring = t => {
@@ -614,7 +626,7 @@ ACTIONS.fav = el => {
 };
 ACTIONS.rcCheck = el => {
   const [id,k]=el.dataset.id.split("|"), on=RV.toggleCheck(id,k);
-  el.classList.toggle("done",on); el.setAttribute("aria-checked",on);
+  UI.setChecked(el, on);
 };
 ACTIONS.rcSize = el => {
   state.size=+el.dataset.id;

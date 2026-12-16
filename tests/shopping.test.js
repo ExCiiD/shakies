@@ -126,6 +126,19 @@ T.golden("shopping-menus", out);
   }
 }
 
+/* ---------- 2 bis'. Quantités du catalogue Shakies au même format que les plats (catQty) ---------- */
+{
+  const c = loadApp();
+  const q = (n, l, want) => { const got = c.catQty(n, l); T.check(got === want, `catQty(${n}, "${l}") = « ${got} », attendu « ${want} »`); };
+  q(1,"sachet 1 kg","1 sachet de 1 kg"); q(2,"sachet 500 g","2 sachets de 500 g"); q(3,"pomme","3 pommes");
+  q(2,"citron vert","2 citrons verts"); q(1,"ananas","1 ananas"); q(2,"ananas Victoria","2 ananas Victoria");
+  q(1,"morceau ~100 g","1 morceau d'environ 100 g"); q(2,"morceau ~100 g","2 morceaux d'environ 100 g");
+  q(1,"pack 4 × 125 g","1 pack de 4 × 125 g"); q(2,"barquette de 4","2 barquettes de 4");
+  q(1,"4 sachets","4 sachets"); q(2,"½ pastèque","2 × ½ pastèque"); q(1,"brique 1 L","1 brique de 1 L");
+  const L = loadApp({storage:{pick:["tropical","berry","green"], ckpick:[], week:weekOf()}}).weekLists();
+  T.check(L.items.every(i => !/ × [a-zà-ÿ]/i.test(i.qty||"")), `plus de « 1 × citron » dans la liste (${L.items.map(i=>i.qty).filter(Boolean).join(" | ")})`);
+}
+
 /* ---------- 2 ter. Arrondi identique (liste, total, texte partagé) et articles libres abîmés ---------- */
 for(const name of Object.keys(MENUS)){
   const m = MENUS[name], c = loadApp({storage:{pick:m.pick, ckpick:m.ckpick, week:weekOf(m.week)}});

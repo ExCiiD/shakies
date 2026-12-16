@@ -294,6 +294,20 @@ function toBase(base, pack, pcW, p){
 }
 // « 2 bottes », « 1 barquette de 500 g » ; sans mot de lot : « 4 pièces »
 function packWord(e, n){ return e.w ? `${n} ${n>1?e.wp:e.w}` : `${n} ${n>1?"pièces":"pièce"}`; }
+// même format pour les articles du catalogue Shakies (libellé CAT : « sachet 1 kg », « citron vert », « morceau ~100 g ») :
+// « 1 sachet de 1 kg », « 3 citrons verts », « 1 morceau d'environ 100 g » ; libellé déjà chiffré (« 4 sachets », « ½ pastèque ») : tel quel, « 2 × … » au-delà d'un
+const qtyPl = w => /[sxz]$/i.test(w) ? w : /(eau|au|eu)$/i.test(w) ? w+"x" : w+"s";
+function catQty(n, label){
+  label=String(label||"").trim();
+  if(!label) return packWord({}, n);
+  if(/^[\d½¼¾]/.test(label)) return n>1 ? `${n} × ${label}` : label;
+  const sp=label.indexOf(" "), head=sp<0?label:label.slice(0,sp);
+  let rest=sp<0?"":label.slice(sp+1).trim();
+  if(/^~/.test(rest)) rest="d'environ "+rest.slice(1).trim();
+  else if(/^\d/.test(rest)) rest="de "+rest;
+  else if(n>1 && rest && !/^(de|d['’])/.test(rest)) rest=rest.split(" ").map(w=>/^[a-zà-ÿ]/.test(w)?qtyPl(w):w).join(" ");
+  return `${n} ${n>1?qtyPl(head):head}${rest?" "+rest:""}`;
+}
 function regionPrice(rayon, prix){ const m=REGIONS[state.region]?.mult||{}; return prix*(m[rayon] ?? m[CK_RAYONS[3]] ?? 1); }
 // montants au centime : la liste, son total et le texte partagé affichent les mêmes chiffres
 const cents = v => Math.round(v*100)/100;
@@ -330,7 +344,7 @@ function buildMerged(shPlan, ckPlan, pplOf){
   for(const k in catNeed){ const c=cat(k);
     if(c.staple){ toPlacard(c.nom,false); continue; }
     const packs=Math.max(1,Math.ceil(catNeed[k]/c.pack-0.05));
-    const it={k,nom:c.nom,rayon:c.rayon,qty:`${packs} × ${c.label}`,cost:cents(packs*c.prix),lo:cents(packs*c.lo),hi:cents(packs*c.hi),saison:c.saison,volatile:c.volatile};
+    const it={k,nom:c.nom,rayon:c.rayon,qty:catQty(packs,c.label),cost:cents(packs*c.prix),lo:cents(packs*c.lo),hi:cents(packs*c.hi),saison:c.saison,volatile:c.volatile};
     items.push(it); total+=it.cost; lo+=it.lo; hi+=it.hi; }
   for(const k in buy){ const e=buy[k], packs=Math.max(1,Math.ceil(e.need/e.pack-0.05)), cost=cents(packs*regionPrice(e.rayon,e.prix));
     items.push({k:"b:"+k,nom:e.nom,rayon:e.rayon,qty:packWord(e,packs),cost,lo:cost,hi:cost}); total+=cost; lo+=cost; hi+=cost; }
@@ -374,7 +388,7 @@ function pickDishes(fixed, extra){
    ============================================================ */
 const WEEK_BUDGETS = [20,30,40,60,80,null];
 const WEEK_MAX_CK = 10;
-const budgetLabel = b => b==null ? "Sans limite" : b+" €";
+const budgetLabel = b => b==null ? "Sans limite" : b+" €"; // espace insécable : « 30 € » ne se coupe pas
 
 // Ancien format (v3.0) : {n,budget,plan,cp,checked,fixed,cfixed,reduced,over} -> v2, sans perte
 function migrateWeek(old){
@@ -461,9 +475,10 @@ function computeWeekLists(w, M=buildMerged(state.pick, weekDishes(), dishPeople)
 }
 // prix lisible : « ≈ 38 € » en mode précis, « 32 – 45 € » en mode moyen
 function priceSpan(v, lo, hi, {round=true}={}){
-  const f = x => round ? Math.round(x)+" €" : eur(x);
-  if(state.priceMode==="moyen" && hi-lo>0.5) return `${Math.round(lo)} – ${f(hi)}`;
-  return "≈ "+f(v);
+  // espaces insécables : le prix ne se coupe jamais entre le nombre et « € » (affichage seul ; l'export garde eur())
+  const f = x => round ? Math.round(x)+" €" : eur(x).replace(" "," ");
+  if(state.priceMode==="moyen" && hi-lo>0.5) return `${Math.round(lo)} – ${f(hi)}`;
+  return "≈ "+f(v);
 }
 
 /* Compléter au hasard : ne touche pas aux recettes déjà prévues, remplit les places libres

@@ -8,7 +8,7 @@ body[data-view=week] main{max-width:760px}
 .wk-seg button{font-variant-numeric:tabular-nums}
 .wk-body .group:first-child{margin-top:var(--sp4)}
 .wk-body .group-title{display:flex;align-items:baseline;gap:6px}
-.wk-body .group-title span{font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
+.wk-body .group-title span{font-weight:500;font-variant-numeric:tabular-nums}
 .wk-foot{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-xs);color:var(--mut);margin:var(--sp3) var(--sp4) 0}
 .wk-foot .ic{margin-top:1px;flex:none}
 
@@ -151,11 +151,16 @@ body[data-view=week] main{max-width:760px}
 .wk-fill .wk-step .iconbtn{width:42px;height:42px}
 .wk-fill .wk-n{min-width:26px;font:400 24px/1 var(--font-serif)}
 .wk-budgets{padding-top:0}
+.wk-fill-full{font-size:var(--fs-sm);line-height:1.45;margin:0 0 var(--sp4)}
+.wk-fill-full b{display:block;font:400 var(--fs-title)/1.15 var(--font-serif);margin-bottom:var(--sp1)}
 .wk-sheet .btn-full{margin-top:var(--sp2)}
 
 .wk-sheet-pick .sheet-body{min-height:60dvh}
 .wk-pick-head{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:var(--sp2);margin:0 calc(-1 * var(--gutter));padding-inline:var(--gutter)}
 .wk-pick-head .search{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+/* l'anneau de focus entoure toute la pastille (loupe comprise), pas le seul champ */
+.wk-pick-head .search:focus-within{box-shadow:0 0 0 2px var(--ink)}
+.wk-pick-head .search input:focus,.wk-pick-head .search input:focus-visible{outline:none}
 .wk-plist{background:var(--surf);border-radius:var(--r-card);box-shadow:var(--shadow-1);overflow:hidden}
 .wk-prow{display:flex;align-items:center;gap:var(--sp3);width:100%;min-height:60px;padding:8px var(--sp3) 8px var(--sp3);text-align:left;position:relative}
 .wk-prow + .wk-prow{border-top:1px solid var(--line)}
@@ -189,8 +194,9 @@ body[data-view=week] main{max-width:760px}
 /* « Déjà à la maison » (avant les courses) : carré arrondi avec une maison en filigrane,
    pour ne pas confondre avec le rond « dans le panier » du mode magasin */
 .wk-box-home{border-radius:8px;box-shadow:inset 0 0 0 1.6px var(--line);color:var(--mut)}
-.wk-box-home .ic{stroke-dasharray:none;stroke-dashoffset:0;opacity:.55;transition:opacity var(--dur-1) var(--ease)}
-.wk-row.is-have .wk-box-home .ic{opacity:1}
+/* maison pleine teinte --mut (élément graphique ≥ 3:1 sur --surf2) ; cochée : encre sur --surf3 */
+.wk-box-home .ic{stroke-dasharray:none;stroke-dashoffset:0}
+.wk-row.is-have .wk-box-home{color:var(--ink)}
 .wk-row:not(.is-have) .wk-box-home{background:var(--surf2)}
 
 /* mode magasin : lignes nettement plus grandes, grand titre masqué (la barre du haut garde « Ma semaine ») */

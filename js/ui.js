@@ -106,7 +106,8 @@ const UI = {
     document.body.classList.add("sheet-open");
     const sh=host.querySelector(".sheet");
     requestAnimationFrame(()=>requestAnimationFrame(()=>host.classList.add("open")));
-    (sh.querySelector("input,select,textarea")||sh).focus({preventScroll:true});
+    // écran tactile : on ne focalise pas un champ d'office (le clavier recouvrirait la feuille)
+    ((matchMedia("(pointer:coarse)").matches ? null : sh.querySelector("input,select,textarea"))||sh).focus({preventScroll:true});
     UI._dragSheet(sh);
     return sh;
   },

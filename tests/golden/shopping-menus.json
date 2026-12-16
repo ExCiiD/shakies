@@ -25,119 +25,119 @@
      "k": "ananas_s",
      "nom": "Ananas Victoria (à congeler)",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × ananas",
+     "qty": "1 ananas",
      "cost": 3
     },
     {
      "k": "banane",
      "nom": "Bananes",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "3 × banane",
+     "qty": "3 bananes",
      "cost": 1.05
     },
     {
      "k": "citron",
      "nom": "Citrons",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × citron",
+     "qty": "1 citron",
      "cost": 0.6
     },
     {
      "k": "citronvert",
      "nom": "Citrons verts",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × citron vert",
+     "qty": "1 citron vert",
      "cost": 0.25
     },
     {
      "k": "concombre",
      "nom": "Concombre",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × concombre",
+     "qty": "1 concombre",
      "cost": 1.08
     },
     {
      "k": "eau_coco",
      "nom": "Eau de coco",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × brique 1 L",
+     "qty": "1 brique de 1 L",
      "cost": 3.5
     },
     {
      "k": "fruitsrouges_s",
      "nom": "Fruits rouges surgelés",
      "rayon": "❄️ Surgelés",
-     "qty": "1 × sachet 500 g",
+     "qty": "1 sachet de 500 g",
      "cost": 5.25
     },
     {
      "k": "epinards",
      "nom": "Jeunes pousses d'épinard",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × sachet 125 g",
+     "qty": "1 sachet de 125 g",
      "cost": 1.92
     },
     {
      "k": "jus_orange",
      "nom": "Jus d'orange",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × brique 1 L",
+     "qty": "1 brique de 1 L",
      "cost": 2.43
     },
     {
      "k": "lait",
      "nom": "Lait",
      "rayon": "🥛 Frais",
-     "qty": "1 × brique 1 L",
+     "qty": "1 brique de 1 L",
      "cost": 1.49
     },
     {
      "k": "coco_lait",
      "nom": "Lait de coco",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × boîte 400 ml",
+     "qty": "1 boîte de 400 ml",
      "cost": 2
     },
     {
      "k": "mangue_s",
      "nom": "Mangues (à congeler)",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × mangue",
+     "qty": "1 mangue",
      "cost": 1.5
     },
     {
      "k": "menthe",
      "nom": "Menthe fraîche",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × botte",
+     "qty": "1 botte",
      "cost": 1.44
     },
     {
      "k": "miel",
      "nom": "Miel",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × pot 250 g",
+     "qty": "1 pot de 250 g",
      "cost": 4.73
     },
     {
      "k": "pomme",
      "nom": "Pommes",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "3 × pomme",
+     "qty": "3 pommes",
      "cost": 2.25
     },
     {
      "k": "yaourt_grec",
      "nom": "Yaourt grec",
      "rayon": "🥛 Frais",
-     "qty": "1 × pot 500 g",
+     "qty": "1 pot de 500 g",
      "cost": 3.11
     }
    ]
   },
   "weekText": {
-   "simple": "Ananas Victoria (à congeler) (1 × ananas)\nBananes (3 × banane)\nCitrons (1 × citron)\nCitrons verts (1 × citron vert)\nConcombre (1 × concombre)\nEau de coco (1 × brique 1 L)\nFruits rouges surgelés (1 × sachet 500 g)\nJeunes pousses d'épinard (1 × sachet 125 g)\nJus d'orange (1 × brique 1 L)\nLait (1 × brique 1 L)\nLait de coco (1 × boîte 400 ml)\nMangues (à congeler) (1 × mangue)\nMenthe fraîche (1 × botte)\nMiel (1 × pot 250 g)\nPommes (3 × pomme)\nYaourt grec (1 × pot 500 g)",
-   "detail": "🛒 Courses de la semaine — 16 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Bananes — 3 × banane (≈ 1,05 €)\n☐ Citrons — 1 × citron (≈ 0,60 €)\n☐ Citrons verts — 1 × citron vert (≈ 0,25 €)\n☐ Concombre — 1 × concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 × sachet 125 g (≈ 1,92 €)\n☐ Mangues (à congeler) — 1 × mangue (≈ 1,50 €)\n☐ Menthe fraîche — 1 × botte (≈ 1,44 €)\n☐ Pommes — 3 × pomme (≈ 2,25 €)\n\n❄️ Surgelés\n☐ Fruits rouges surgelés — 1 × sachet 500 g (≈ 5,25 €)\n\n🥛 Frais\n☐ Lait — 1 × brique 1 L (≈ 1,49 €)\n☐ Yaourt grec — 1 × pot 500 g (≈ 3,11 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 × brique 1 L (≈ 3,50 €)\n☐ Jus d'orange — 1 × brique 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 × boîte 400 ml (≈ 2,00 €)\n☐ Miel — 1 × pot 250 g (≈ 4,73 €)\n\n💶 Total ≈ 35,60 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise\n• 🥤 Berry Blast\n• 🥤 Green Detox"
+   "simple": "Ananas Victoria (à congeler) (1 ananas)\nBananes (3 bananes)\nCitrons (1 citron)\nCitrons verts (1 citron vert)\nConcombre (1 concombre)\nEau de coco (1 brique de 1 L)\nFruits rouges surgelés (1 sachet de 500 g)\nJeunes pousses d'épinard (1 sachet de 125 g)\nJus d'orange (1 brique de 1 L)\nLait (1 brique de 1 L)\nLait de coco (1 boîte de 400 ml)\nMangues (à congeler) (1 mangue)\nMenthe fraîche (1 botte)\nMiel (1 pot de 250 g)\nPommes (3 pommes)\nYaourt grec (1 pot de 500 g)",
+   "detail": "🛒 Courses de la semaine — 16 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 ananas (≈ 3,00 €)\n☐ Bananes — 3 bananes (≈ 1,05 €)\n☐ Citrons — 1 citron (≈ 0,60 €)\n☐ Citrons verts — 1 citron vert (≈ 0,25 €)\n☐ Concombre — 1 concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 sachet de 125 g (≈ 1,92 €)\n☐ Mangues (à congeler) — 1 mangue (≈ 1,50 €)\n☐ Menthe fraîche — 1 botte (≈ 1,44 €)\n☐ Pommes — 3 pommes (≈ 2,25 €)\n\n❄️ Surgelés\n☐ Fruits rouges surgelés — 1 sachet de 500 g (≈ 5,25 €)\n\n🥛 Frais\n☐ Lait — 1 brique de 1 L (≈ 1,49 €)\n☐ Yaourt grec — 1 pot de 500 g (≈ 3,11 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 brique de 1 L (≈ 3,50 €)\n☐ Jus d'orange — 1 brique de 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 boîte de 400 ml (≈ 2,00 €)\n☐ Miel — 1 pot de 250 g (≈ 4,73 €)\n\n💶 Total ≈ 35,60 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise\n• 🥤 Berry Blast\n• 🥤 Green Detox"
   }
  },
  "3-plats": {
@@ -188,7 +188,7 @@
      "k": "carotte",
      "nom": "Carottes",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × sachet 1 kg",
+     "qty": "1 sachet de 1 kg",
      "cost": 1.56
     },
     {
@@ -332,8 +332,8 @@
    ]
   },
   "weekText": {
-   "simple": "Ail (1 tête d'ail)\nBœuf / veau (1 barquette de 500 g)\nCarottes (1 × sachet 1 kg)\nChocolat (1 tablette de 200 g)\nConcentré de tomate (1 petite boîte)\nHaricots / fèves (2 boîtes de 400 g)\nLardons / pancetta (1 barquette de 200 g)\nŒufs (1 boîte de 6)\nOignons (4 pièces)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nPoivrons (1 pièce)\nPommes de terre (1 sac de 1 kg)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais\nTomates en boîte (pulpe, concassées) (1 boîte de 400 g)\nViande hachée (1 barquette de 500 g)",
-   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ail — 1 tête d'ail (≈ 0,72 €)\n☐ Carottes — 1 × sachet 1 kg (≈ 1,56 €)\n☐ Oignons — 4 pièces (≈ 1,44 €)\n☐ Poivrons — 1 pièce (≈ 0,96 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Bœuf / veau — 1 barquette de 500 g (≈ 12,15 €)\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n☐ Viande hachée — 1 barquette de 500 g (≈ 6,75 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Chocolat — 1 tablette de 200 g (≈ 2,97 €)\n☐ Concentré de tomate — 1 petite boîte (≈ 1,08 €)\n☐ Haricots / fèves — 2 boîtes de 400 g (≈ 2,70 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n☐ Tomates en boîte (pulpe, concassées) — 1 boîte de 400 g (≈ 1,35 €)\n\n🧂 À vérifier au placard\n☐ Bouillon de bœuf\n☐ Cumin moulu\n☐ Origan\n☐ Paprika fumé\n☐ Piment doux\n☐ Poivre\n\n💶 Total ≈ 50,76 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Curry Rice Japonais (pour 4)\n• 🍽️ Chili con Carne Maison (pour 4)"
+   "simple": "Ail (1 tête d'ail)\nBœuf / veau (1 barquette de 500 g)\nCarottes (1 sachet de 1 kg)\nChocolat (1 tablette de 200 g)\nConcentré de tomate (1 petite boîte)\nHaricots / fèves (2 boîtes de 400 g)\nLardons / pancetta (1 barquette de 200 g)\nŒufs (1 boîte de 6)\nOignons (4 pièces)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nPoivrons (1 pièce)\nPommes de terre (1 sac de 1 kg)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais\nTomates en boîte (pulpe, concassées) (1 boîte de 400 g)\nViande hachée (1 barquette de 500 g)",
+   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ail — 1 tête d'ail (≈ 0,72 €)\n☐ Carottes — 1 sachet de 1 kg (≈ 1,56 €)\n☐ Oignons — 4 pièces (≈ 1,44 €)\n☐ Poivrons — 1 pièce (≈ 0,96 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Bœuf / veau — 1 barquette de 500 g (≈ 12,15 €)\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n☐ Viande hachée — 1 barquette de 500 g (≈ 6,75 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Chocolat — 1 tablette de 200 g (≈ 2,97 €)\n☐ Concentré de tomate — 1 petite boîte (≈ 1,08 €)\n☐ Haricots / fèves — 2 boîtes de 400 g (≈ 2,70 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n☐ Tomates en boîte (pulpe, concassées) — 1 boîte de 400 g (≈ 1,35 €)\n\n🧂 À vérifier au placard\n☐ Bouillon de bœuf\n☐ Cumin moulu\n☐ Origan\n☐ Paprika fumé\n☐ Piment doux\n☐ Poivre\n\n💶 Total ≈ 50,76 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Curry Rice Japonais (pour 4)\n• 🍽️ Chili con Carne Maison (pour 4)"
   }
  },
  "melange": {
@@ -366,14 +366,14 @@
      "k": "ananas_s",
      "nom": "Ananas Victoria (à congeler)",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × ananas",
+     "qty": "1 ananas",
      "cost": 3
     },
     {
      "k": "banane",
      "nom": "Bananes",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "6 × banane",
+     "qty": "6 bananes",
      "cost": 2.1
     },
     {
@@ -387,14 +387,14 @@
      "k": "cacahuete",
      "nom": "Beurre de cacahuète",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × pot 350 g",
+     "qty": "1 pot de 350 g",
      "cost": 4.05
     },
     {
      "k": "cacao",
      "nom": "Cacao non sucré",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × boîte 250 g",
+     "qty": "1 boîte de 250 g",
      "cost": 4.05
     },
     {
@@ -408,7 +408,7 @@
      "k": "citronvert",
      "nom": "Citrons verts",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × citron vert",
+     "qty": "1 citron vert",
      "cost": 0.25
     },
     {
@@ -422,28 +422,28 @@
      "k": "flocons",
      "nom": "Flocons d'avoine",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × paquet 500 g",
+     "qty": "1 paquet de 500 g",
      "cost": 1.62
     },
     {
      "k": "jus_orange",
      "nom": "Jus d'orange",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × brique 1 L",
+     "qty": "1 brique de 1 L",
      "cost": 2.43
     },
     {
      "k": "lait",
      "nom": "Lait",
      "rayon": "🥛 Frais",
-     "qty": "1 × brique 1 L",
+     "qty": "1 brique de 1 L",
      "cost": 1.49
     },
     {
      "k": "coco_lait",
      "nom": "Lait de coco",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × boîte 400 ml",
+     "qty": "1 boîte de 400 ml",
      "cost": 2
     },
     {
@@ -457,7 +457,7 @@
      "k": "mangue_s",
      "nom": "Mangues (à congeler)",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "2 × mangue",
+     "qty": "2 mangues",
      "cost": 3
     },
     {
@@ -515,8 +515,8 @@
    ]
   },
   "weekText": {
-   "simple": "Ananas Victoria (à congeler) (1 × ananas)\nBananes (6 × banane)\nBeurre (1 bloc de 200 g)\nBeurre de cacahuète (1 × pot 350 g)\nCacao non sucré (1 × boîte 250 g)\nCiboulette (2 bottes)\nCitrons verts (1 × citron vert)\nFarine (1 paquet de 1 kg)\nFlocons d'avoine (1 × paquet 500 g)\nJus d'orange (1 × brique 1 L)\nLait (1 × brique 1 L)\nLait de coco (1 × boîte 400 ml)\nLardons / pancetta (1 barquette de 200 g)\nMangues (à congeler) (2 × mangue)\nŒufs (4 boîtes de 6)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nSucre (1 paquet de 1 kg)",
-   "detail": "🛒 Courses de la semaine — 18 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Bananes — 6 × banane (≈ 2,10 €)\n☐ Ciboulette — 2 bottes (≈ 2,88 €)\n☐ Citrons verts — 1 × citron vert (≈ 0,25 €)\n☐ Mangues (à congeler) — 2 × mangue (≈ 3,00 €)\n\n🥩 Boucherie\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n\n🥛 Frais\n☐ Beurre — 1 bloc de 200 g (≈ 2,97 €)\n☐ Lait — 1 × brique 1 L (≈ 1,49 €)\n☐ Œufs — 4 boîtes de 6 (≈ 12,96 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Beurre de cacahuète — 1 × pot 350 g (≈ 4,05 €)\n☐ Cacao non sucré — 1 × boîte 250 g (≈ 4,05 €)\n☐ Farine — 1 paquet de 1 kg (≈ 1,35 €)\n☐ Flocons d'avoine — 1 × paquet 500 g (≈ 1,62 €)\n☐ Jus d'orange — 1 × brique 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 × boîte 400 ml (≈ 2,00 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Sucre — 1 paquet de 1 kg (≈ 1,62 €)\n\n🧂 À vérifier au placard\n☐ Poivre\n☐ Rhum ambré, bière ou fleur d'oranger (facultatif)\n☐ Sel\n\n💶 Total ≈ 57,11 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise ×2\n• 🥤 Peanut Power\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Omelette Baveuse aux Fines Herbes (pour 4)\n• 🍽️ Pâte à Crêpes Parfaite (pour 4)"
+   "simple": "Ananas Victoria (à congeler) (1 ananas)\nBananes (6 bananes)\nBeurre (1 bloc de 200 g)\nBeurre de cacahuète (1 pot de 350 g)\nCacao non sucré (1 boîte de 250 g)\nCiboulette (2 bottes)\nCitrons verts (1 citron vert)\nFarine (1 paquet de 1 kg)\nFlocons d'avoine (1 paquet de 500 g)\nJus d'orange (1 brique de 1 L)\nLait (1 brique de 1 L)\nLait de coco (1 boîte de 400 ml)\nLardons / pancetta (1 barquette de 200 g)\nMangues (à congeler) (2 mangues)\nŒufs (4 boîtes de 6)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nSucre (1 paquet de 1 kg)",
+   "detail": "🛒 Courses de la semaine — 18 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 ananas (≈ 3,00 €)\n☐ Bananes — 6 bananes (≈ 2,10 €)\n☐ Ciboulette — 2 bottes (≈ 2,88 €)\n☐ Citrons verts — 1 citron vert (≈ 0,25 €)\n☐ Mangues (à congeler) — 2 mangues (≈ 3,00 €)\n\n🥩 Boucherie\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n\n🥛 Frais\n☐ Beurre — 1 bloc de 200 g (≈ 2,97 €)\n☐ Lait — 1 brique de 1 L (≈ 1,49 €)\n☐ Œufs — 4 boîtes de 6 (≈ 12,96 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Beurre de cacahuète — 1 pot de 350 g (≈ 4,05 €)\n☐ Cacao non sucré — 1 boîte de 250 g (≈ 4,05 €)\n☐ Farine — 1 paquet de 1 kg (≈ 1,35 €)\n☐ Flocons d'avoine — 1 paquet de 500 g (≈ 1,62 €)\n☐ Jus d'orange — 1 brique de 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 boîte de 400 ml (≈ 2,00 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Sucre — 1 paquet de 1 kg (≈ 1,62 €)\n\n🧂 À vérifier au placard\n☐ Poivre\n☐ Rhum ambré, bière ou fleur d'oranger (facultatif)\n☐ Sel\n\n💶 Total ≈ 57,11 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise ×2\n• 🥤 Peanut Power\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Omelette Baveuse aux Fines Herbes (pour 4)\n• 🍽️ Pâte à Crêpes Parfaite (pour 4)"
   }
  },
  "plat-x2": {
@@ -680,7 +680,7 @@
      "k": "ananas_s",
      "nom": "Ananas Victoria (à congeler)",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × ananas",
+     "qty": "1 ananas",
      "cost": 3
     },
     {
@@ -694,35 +694,35 @@
      "k": "carotte",
      "nom": "Carottes",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × sachet 1 kg",
+     "qty": "1 sachet de 1 kg",
      "cost": 1.56
     },
     {
      "k": "citron",
      "nom": "Citrons",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × citron",
+     "qty": "1 citron",
      "cost": 0.6
     },
     {
      "k": "concombre",
      "nom": "Concombre",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × concombre",
+     "qty": "1 concombre",
      "cost": 1.08
     },
     {
      "k": "eau_coco",
      "nom": "Eau de coco",
      "rayon": "🥫 Épicerie",
-     "qty": "1 × brique 1 L",
+     "qty": "1 brique de 1 L",
      "cost": 3.5
     },
     {
      "k": "epinards",
      "nom": "Jeunes pousses d'épinard",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × sachet 125 g",
+     "qty": "1 sachet de 125 g",
      "cost": 1.92
     },
     {
@@ -736,7 +736,7 @@
      "k": "menthe",
      "nom": "Menthe fraîche",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1 × botte",
+     "qty": "1 botte",
      "cost": 1.44
     },
     {
@@ -779,7 +779,7 @@
      "k": "pomme",
      "nom": "Pommes",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "3 × pomme",
+     "qty": "3 pommes",
      "cost": 2.25
     },
     {
@@ -806,8 +806,8 @@
    ]
   },
   "weekText": {
-   "simple": "Ananas Victoria (à congeler) (1 × ananas)\nBœuf / veau (2 barquettes de 500 g)\nCarottes (1 × sachet 1 kg)\nCitrons (1 × citron)\nConcombre (1 × concombre)\nEau de coco (1 × brique 1 L)\nJeunes pousses d'épinard (1 × sachet 125 g)\nLardons / pancetta (1 barquette de 200 g)\nMenthe fraîche (1 × botte)\nŒufs (1 boîte de 6)\nOignons (4 pièces)\nParmesan / pecorino (1 morceau de 100 g)\nPâtes (1 paquet de 500 g)\nPommes (3 × pomme)\nPommes de terre (1 sac de 1 kg)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais",
-   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Carottes — 1 × sachet 1 kg (≈ 1,56 €)\n☐ Citrons — 1 × citron (≈ 0,60 €)\n☐ Concombre — 1 × concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 × sachet 125 g (≈ 1,92 €)\n☐ Menthe fraîche — 1 × botte (≈ 1,44 €)\n☐ Oignons — 4 pièces (≈ 1,44 €)\n☐ Pommes — 3 × pomme (≈ 2,25 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Bœuf / veau — 2 barquettes de 500 g (≈ 24,30 €)\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 1 morceau de 100 g (≈ 3,38 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 × brique 1 L (≈ 3,50 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n\n🧂 À vérifier au placard\n☐ Poivre\n\n💶 Total ≈ 56,80 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Green Detox\n• 🍽️ Curry Rice Japonais (pour 8)\n• 🍽️ Vraies Pâtes Carbonara (pour 2)"
+   "simple": "Ananas Victoria (à congeler) (1 ananas)\nBœuf / veau (2 barquettes de 500 g)\nCarottes (1 sachet de 1 kg)\nCitrons (1 citron)\nConcombre (1 concombre)\nEau de coco (1 brique de 1 L)\nJeunes pousses d'épinard (1 sachet de 125 g)\nLardons / pancetta (1 barquette de 200 g)\nMenthe fraîche (1 botte)\nŒufs (1 boîte de 6)\nOignons (4 pièces)\nParmesan / pecorino (1 morceau de 100 g)\nPâtes (1 paquet de 500 g)\nPommes (3 pommes)\nPommes de terre (1 sac de 1 kg)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais",
+   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 ananas (≈ 3,00 €)\n☐ Carottes — 1 sachet de 1 kg (≈ 1,56 €)\n☐ Citrons — 1 citron (≈ 0,60 €)\n☐ Concombre — 1 concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 sachet de 125 g (≈ 1,92 €)\n☐ Menthe fraîche — 1 botte (≈ 1,44 €)\n☐ Oignons — 4 pièces (≈ 1,44 €)\n☐ Pommes — 3 pommes (≈ 2,25 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Bœuf / veau — 2 barquettes de 500 g (≈ 24,30 €)\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 1 morceau de 100 g (≈ 3,38 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 brique de 1 L (≈ 3,50 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n\n🧂 À vérifier au placard\n☐ Poivre\n\n💶 Total ≈ 56,80 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Green Detox\n• 🍽️ Curry Rice Japonais (pour 8)\n• 🍽️ Vraies Pâtes Carbonara (pour 2)"
   }
  },
  "buildMerged-sans-ppl": {
@@ -841,7 +841,7 @@
     "k": "carotte",
     "nom": "Carottes",
     "rayon": "🥬 Fruits & légumes",
-    "qty": "1 × sachet 1 kg",
+    "qty": "1 sachet de 1 kg",
     "cost": 1.56
    },
    {
@@ -1015,7 +1015,7 @@
     "k": "carotte",
     "nom": "Carottes",
     "rayon": "🥬 Fruits & légumes",
-    "qty": "1 × sachet 1 kg",
+    "qty": "1 sachet de 1 kg",
     "cost": 1.56
    },
    {

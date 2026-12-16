@@ -5,8 +5,10 @@
    ============================================================ */
 const DATA = {
   FORMAT: "shakies-sauvegarde",
-  // toutes les clés de l'app (on ne touche pas aux autres)
-  keys(){ const out=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k) out.push(k); } return out.sort(); },
+  // clés de l'app, et seulement elles : l'origine exciid.github.io est partagée avec les autres sites du compte
+  KEYS: ["favs","pick","ckpick","ckweek","week","custom","shedits","ckedits","ckcustom","univers","region","priceMode",
+         "exFmt","side","seasonOnly","ckN","ckPeople","wkSeg","fetesHome","discHint"],
+  keys(){ return DATA.KEYS.filter(k=>localStorage.getItem(k)!==null); },
   snapshot(){
     const data={}; DATA.keys().forEach(k=>{ try{ data[k]=JSON.parse(localStorage.getItem(k)); }catch{ data[k]=localStorage.getItem(k); } });
     return {format:DATA.FORMAT, version:APP_VERSION, date:new Date().toISOString(), data};
@@ -30,7 +32,7 @@ const DATA = {
     const before=DATA.snapshot().data;
     try{
       DATA.keys().forEach(k=>localStorage.removeItem(k));
-      Object.entries(r.data).forEach(([k,v])=>localStorage.setItem(k, typeof v==="string"?JSON.stringify(v):JSON.stringify(v)));
+      Object.entries(r.data).filter(([k])=>DATA.KEYS.includes(k)).forEach(([k,v])=>localStorage.setItem(k, JSON.stringify(v)));
     }catch(e){ // mémoire pleine : on remet tout comme avant
       DATA.keys().forEach(k=>localStorage.removeItem(k));
       Object.entries(before).forEach(([k,v])=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} });
@@ -46,7 +48,7 @@ const DATA = {
     return `<p class="data-p">Tes favoris, ta semaine et tes recettes perso restent sur ce téléphone. Garde une sauvegarde : elle sert si tu changes de téléphone ou réinstalles l'app.</p>
       ${UI.group(
           UI.row({title:"Sauvegarder mes données", sub:"Un fichier .json dans Téléchargements", lead:icon("download"), act:"dataSave"})
-        + `<label class="row data-file">${`<span class="row-lead">${icon("import")}</span>`}<span class="row-main"><span class="row-title">Restaurer une sauvegarde</span><span class="row-sub">Remplace les données actuelles</span></span><input type="file" accept=".json,application/json" data-change="dataFile" hidden></label>`
+        + `<label class="row data-file">${`<span class="row-lead">${icon("import")}</span>`}<span class="row-main"><span class="row-title">Restaurer une sauvegarde</span><span class="row-sub">Remplace les données actuelles</span></span><input type="file" accept="application/json,.json" data-change="dataFile" hidden></label>`
         + UI.row({title:"Coller une sauvegarde", sub:"Si le choix de fichier ne marche pas", lead:icon("copy"), act:"dataPaste"}))}
       ${UI.group(UI.row({title:`<span class="rc-danger">Tout effacer</span>`, sub:`${plural(n,"donnée")} enregistrée${n>1?"s":""} sur ce téléphone`, lead:icon("trash"), act:"dataReset"}))}`;
   },

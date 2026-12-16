@@ -211,7 +211,7 @@ function render(){
 let navIgnorePop=false;
 function navHash(){ return state.view==="detail" && state.id ? "#/recette/"+encodeURIComponent(state.id) : ""; }
 function navSync(){
-  if(!window.history?.pushState) return;
+  if(!window.history?.pushState || navIgnorePop) return; // un retour est en cours : on se recale à son arrivée
   const trap = state.stack.length>0 || state.view!=="discover", url=location.pathname+location.search+navHash();
   if(trap && !history.state?.sub) history.pushState({sub:true}, "", url);
   else if(trap) history.replaceState({sub:true}, "", url);
@@ -219,13 +219,15 @@ function navSync(){
   else history.replaceState(history.state, "", url);
 }
 window.addEventListener("popstate", ()=>{
-  if(navIgnorePop){ navIgnorePop=false; return; }
+  if(navIgnorePop){ navIgnorePop=false; navSync(); return; }
   // geste retour : même chemin que le bouton retour Android (feuille, mode cuisine, éditeur, sous-vue, onglet)
   if(!window.appBack || !window.appBack()) return;
   if(!history.state?.sub && (state.stack.length>0 || state.view!=="discover")) history.pushState({sub:true}, "", location.pathname+location.search+navHash());
 });
 // lien direct vers une fiche (au démarrage, ou adresse changée à la main)
 const NAV_START_HASH = location.hash; // lu avant le premier rendu, qui réécrit l'adresse
+// page rechargée sur une entrée « piège » : elle redevient l'entrée de base (la pile de l'app est vide)
+if(window.history?.replaceState && history.state?.sub) history.replaceState(null, "", location.href);
 function navFromHash(hash){
   const m=(typeof hash==="string"?hash:location.hash).match(/^#\/recette\/(.+)$/); if(!m) return;
   let id; try{ id=decodeURIComponent(m[1]); }catch{ return; }
@@ -247,7 +249,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   // nouvelle version prête : on recharge, mais jamais au milieu d'une saisie (éditeur, import) ni d'une feuille
   let reloaded=false;
   const busy = () => ["create","ckedit","import"].includes(state.view) || document.body.classList.contains("sheet-open") || document.body.classList.contains("rc-cooking");
-  const reloadSoon = () => { if(reloaded) return; if(busy() && document.visibilityState==="visible") return setTimeout(reloadSoon, 4000); reloaded=true; location.reload(); };
+  const reloadSoon = () => { if(reloaded) return; if(busy()) return setTimeout(reloadSoon, 4000); reloaded=true; location.reload(); }; // même en arrière-plan : le brouillon n'est qu'en mémoire
   navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(hadController) reloadSoon(); });
 }
 // tous les scripts (modèle + vues) sont chargés avant DOMContentLoaded

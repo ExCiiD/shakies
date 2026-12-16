@@ -713,7 +713,7 @@ const hasNativeFetch = () => !!(window.Android && typeof window.Android.fetchUrl
 function nativeFetch(url){
   return new Promise(res=>{ const cb="__nf"+Date.now(); let done=false;
     window[cb]=html=>{ if(done) return; done=true; delete window[cb]; res(html); };
-    try{ window.Android.fetchUrl(url, cb); }catch(e){ res(null); }
+    try{ window.Android.fetchUrl(url, cb); }catch(e){ done=true; delete window[cb]; res(null); }
     setTimeout(()=>{ if(!done){ done=true; res(null); } },20000); });
 }
 // description depuis le HTML d'une page (lu par l'app Android, sans les blocages du navigateur)

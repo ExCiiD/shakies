@@ -207,45 +207,40 @@ RV.stepHTML = (text, label) => {
 RV.facts = items => `<div class="rc-facts">${items.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
 
 /* Shakie */
-RV.shOrder = (r, mult) => {
-  const ix=r.ing.map((x,k)=>({x,k})).sort((a,b)=>a.x[3]-b.x[3]);
-  return mult===1 ? ix : [...ix].sort((a,b)=>(a.x[3]===3?0:1)-(b.x[3]===3?0:1));
-};
-RV.shProg = (r, mult) => mult===1 ? TX[r.t].prog : "BLEND";
+// Tout se mixe dans le pichet 9 cups : liquides d'abord, puis frais, feuilles, extras, glacé en dernier
+RV.shOrder = r => r.ing.map((x,k)=>({x,k})).sort((a,b)=>a.x[3]-b.x[3]).sort((a,b)=>(a.x[3]===3?0:1)-(b.x[3]===3?0:1));
+RV.shProg = r => TX[r.t].prog;
+RV.shSize = () => SH_SIZES[state.size] ? state.size : 3;
 RV.shBody = r => {
-  const mult=state.size, prog=RV.shProg(r,mult), T=TX[r.t];
-  const ings=RV.shOrder(r,mult);
+  const size=RV.shSize(), mult=shMult(r,size), prog=RV.shProg(r), T=TX[r.t];
+  const ings=RV.shOrder(r);
   return `${RV.facts([["Texture",T.label],["Base",esc(BASE_SHORT[baseOf(r)]||"")],["Blender",prog],["Durée",`≈ ${prog==="MAX BLEND"?60:45} s`]])}
   <div class="rc-cols">
   <section class="rc-sec" aria-labelledby="rcIngH">
     <div class="rc-sec-head"><h2 class="rc-h" id="rcIngH">Ingrédients</h2><span class="rc-h-note">${r.ing.length}</span></div>
-    ${UI.segmented([["1","Gobelet 700 ml"],["2.5","Bol 2,1 L"]], mult===1?"1":"2.5", "rcSize", {cls:"rc-size", label:"Contenant"})}
-    <p class="rc-hint">${mult===1?"Dans l'ordre où les mettre dans le gobelet.":"Pour le bol (≈ 3 personnes) : les liquides d'abord."}</p>
+    ${UI.segmented([["3","3 personnes"],["9","6 à 9 personnes"]], String(size), "rcSize", {cls:"rc-size", label:"Pour combien"})}
+    <p class="rc-hint">${size===3?"≈ 0,9 L dans le pichet 9 cups. Dans l'ordre où les mettre.":"≈ 1,9 L : le pichet 9 cups rempli jusqu'à la ligne MAX. Dans l'ordre où les mettre."}</p>
     <ul class="ing rc-list">${ings.map(({x,k})=>RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],mult)}</span> ${esc(x[2])}`,{trail:`<span class="rc-layer">${L[x[3]]}</span>`})).join("")}</ul>
   </section>
   <section class="rc-sec" aria-labelledby="rcStepH">
     <div class="rc-sec-head"><h2 class="rc-h" id="rcStepH">Préparation</h2></div>
-    <ol class="rc-steps">${RV.shSteps(r,mult).map(s=>`<li>${s}</li>`).join("")}</ol>
+    <ol class="rc-steps">${RV.shSteps(r).map(s=>`<li>${s}</li>`).join("")}</ol>
     <div class="tip">${icon("sparkles",{size:18})}<span>${esc(r.tip)}</span></div>
   </section>
   </div>`;
 };
-RV.shSteps = (r, mult) => {
-  const prog=RV.shProg(r,mult);
+RV.shSteps = r => {
+  const prog=RV.shProg(r);
   const fix = r.t==="epais"?"Trop épais ? Ajoute 2 ou 3 c. à s. de liquide et relance quelques <b>PULSE</b>."
     : r.t==="slushy"?"Pour plus de cristaux, arrête plus tôt et termine en <b>PULSE</b>."
     : "Trop épais ? Un trait de liquide et quelques <b>PULSE</b>.";
-  return (mult===1 ? [
-    "Remplis le gobelet <b>dans l'ordre de la liste</b> : frais, feuilles, liquides, extras, glacé.",
-    "Ne dépasse pas la ligne <b>MAX</b> du gobelet.",
-    "Visse la lame, retourne le gobelet et clipse-le sur la base.",
-    `Lance <b>${prog}</b> : le programme Auto-iQ s'arrête tout seul.`, fix,
-  ] : [
-    "Mets d'abord les <b>liquides</b> dans le bol, puis le frais et les feuilles, et la glace ou les surgelés en dernier.",
+  return [
+    "Remplis le pichet <b>dans l'ordre de la liste</b> : les liquides d'abord, puis le frais, les feuilles, les extras, et la glace ou les surgelés en dernier.",
+    "Ne dépasse pas la ligne <b>MAX</b> du pichet.",
     "Installe la lame, ferme et verrouille le couvercle.",
-    "Lance <b>BLEND</b> ; termine avec 2 ou 3 <b>PULSE</b> s'il reste des morceaux.",
-    "Respecte la ligne <b>MAX</b> du bol.",
-  ]).concat("Sers tout de suite, bien frais.");
+    `Lance <b>${prog}</b> : le programme Auto-iQ s'arrête tout seul.`, fix,
+    "Sers tout de suite, bien frais.",
+  ];
 };
 RV.viewShakie = r => `
   <article class="rc-detail">
@@ -337,9 +332,9 @@ defineView("detail", {
 
 /* ---------- partager ---------- */
 RV.shareText = r => {
-  if(r.n) return `${r.n}\n\nIngrédients\n${r.i.map(([it,q])=>`• ${q?q+" ":""}${it}`).join("\n")}\n\nPréparation\n${r.s.map((s,k)=>`${k+1}. ${s}`).join("\n")}\n\nShakies & Chef's Kiss`;
-  const mult=state.size;
-  return `${r.emoji} ${r.nom}\n${r.desc}\n\n${mult===1?"Gobelet 700 ml":"Bol 2,1 L"}\n${RV.shOrder(r,mult).map(({x})=>`• ${qty(x[0],x[1],mult)} ${x[2]}`).join("\n")}\n\nProgramme ${RV.shProg(r,mult)}. ${r.tip}\n\nShakies & Chef's Kiss`;
+  if(r.n) return `${r.n}\n\nIngrédients\n${r.i.map(([it,q])=>`• ${q?q+" ":""}${it}`).join("\n")}\n\nPréparation\n${r.s.map((s,k)=>`${k+1}. ${s}`).join("\n")}\n\nShakies & Foodies`;
+  const size=RV.shSize(), mult=shMult(r,size);
+  return `${r.emoji} ${r.nom}\n${r.desc}\n\nPour ${SH_SIZES[size].label} (pichet 9 cups)\n${RV.shOrder(r).map(({x})=>`• ${qty(x[0],x[1],mult)} ${x[2]}`).join("\n")}\n\nProgramme ${RV.shProg(r)}. ${r.tip}\n\nShakies & Foodies`;
 };
 RV.share = async r => {
   const text=RV.shareText(r), title=r.n||r.nom;
@@ -400,24 +395,24 @@ RV.cookSteps = r => {
       .concat({kind:"done", title:"C'est prêt"});
   }
   // shakie : remplissage couche par couche, puis programme
-  const mult=state.size, prog=RV.shProg(r,mult), order=RV.shOrder(r,mult), sec=prog==="MAX BLEND"?60:45;
+  const prog=RV.shProg(r), order=RV.shOrder(r), sec=prog==="MAX BLEND"?60:45;
   const layers=[...new Set(order.map(o=>o.x[3]))];
   const verb={1:"les fruits et légumes frais",2:"les feuilles et herbes",3:"les liquides",4:"les extras (graines, poudres…)",5:"le glacé et les surgelés"};
-  const cont=mult===1?"le gobelet":"le bol";
+  const cont="le pichet";
   return [{kind:"prep", title:"Avant de commencer", ings:order.map(o=>o.k), cup:true}]
     .concat(layers.map((l,n)=>({title:`Couche ${n+1}`, html:`Mets ${verb[l]} dans ${cont}.`, ings:order.filter(o=>o.x[3]===l).map(o=>o.k)})))
-    .concat({title:"Mixer", html:(mult===1?"Visse la lame, retourne le gobelet et clipse-le sur la base. ":"Installe la lame, ferme et verrouille le couvercle. ")
+    .concat({title:"Mixer", html:"Installe la lame, ferme et verrouille le couvercle. "
       +`Lance <b>${prog}</b>, il s'arrête tout seul. `+RV.stepHTML(`Mixage : environ ${sec} s`, `${r.nom} · mixage`)})
     .concat({kind:"done", title:"C'est prêt", tip:r.tip});
 };
 RV.cookIngRow = (r, k) => {
   if(r.n){ const [it,q]=r.i[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"")}</span> ${esc(it)}`); }
-  const x=r.ing[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],state.size)}</span> ${esc(x[2])}`);
+  const x=r.ing[k]; return RV.ckRow(r.id,"i:"+k,`<span class="q">${qty(x[0],x[1],shMult(r,RV.shSize()))}</span> ${esc(x[2])}`);
 };
 RV.cookStepHTML = () => {
   const C=RV.cook, r=RV.recipe(C.id), s=C.steps[C.i];
   let main;
-  if(s.kind==="prep") main=`<p class="rc-cook-lead">Sors tout ce qu'il faut et coche au fur et à mesure.${r.n?"":` Contenant : <b>${state.size===1?"gobelet 700 ml":"bol 2,1 L"}</b>.`}</p>`;
+  if(s.kind==="prep") main=`<p class="rc-cook-lead">Sors tout ce qu'il faut et coche au fur et à mesure.${r.n?"":` Pour <b>${SH_SIZES[RV.shSize()].label}</b>, dans le pichet 9 cups.`}</p>`;
   else if(s.kind==="done") main=`<div class="rc-cook-done">${icon("check",{size:40,stroke:2.4})}</div><p class="rc-cook-text">${r.n?"Bon appétit.":"Sers tout de suite, bien frais."}</p>${s.tip?`<div class="tip">${icon("sparkles",{size:18})}<span>${esc(s.tip)}</span></div>`:""}`;
   else main=`<p class="rc-cook-text">${s.html}</p>`;
   const ings=s.ings&&s.ings.length ? `<div class="rc-cook-ings"><h3>${s.kind==="prep"?"Ingrédients":"Dans cette étape"}</h3><ul class="ing rc-list">${s.ings.map(k=>RV.cookIngRow(r,k)).join("")}</ul></div>` : "";
@@ -552,7 +547,7 @@ RV.viewCarnet = () => {
         action:UI.button("Parcourir les recettes",{act:"tab",id:"recipes",variant:"secondary"})})
     : UI.empty({icon:"edit", title:"Pas encore de recette à toi", text:`Les ${noun} que tu crées, importes ou modifies sont rangés ici.`,
         action:UI.button("Créer ou importer",{act:"addMenu",variant:"secondary",icon:"plus"})});
-  const hint = tab==="fav" && otherFav ? `<p class="rc-other">${plural(otherFav,"favori")} côté ${chef?"Shakies":"Plats"}. ${UI.button(`Voir`,{act:"univ",id:chef?"shakies":"chef",variant:"ghost",size:"sm"})}</p>` : "";
+  const hint = tab==="fav" && otherFav ? `<p class="rc-other">${plural(otherFav,"favori")} côté ${chef?"Shakies":"Foodies"}. ${UI.button(`Voir`,{act:"univ",id:chef?"shakies":"chef",variant:"ghost",size:"sm"})}</p>` : "";
   return UI.largeTitle("Carnet") + seg
     + (list.length ? `<div class="rc-grid">${list.map(RV.card).join("")}</div>` : empty) + hint;
 };
@@ -656,5 +651,5 @@ ACTIONS.weekRemove = el => {
 RV.afterWeek = () => { if(state.view==="detail"){ RV.refreshBar(); renderTabs(); } else keepY(render); };
 ACTIONS.randomFromDetail = () => {
   if(isCK(state.id)){ ckPickRandom(); state.id=state.ckRandom; } else { pickRandom(); state.id=state.randomId; }
-  state.size=1; render(); window.scrollTo({top:0});
+  state.size=3; render(); window.scrollTo({top:0});
 };

@@ -3,7 +3,7 @@
    API Semaine, registre d'actions, routeur, rendu, service worker.
    Chargé en premier (scripts classiques, pas de modules : file:// doit marcher).
    ============================================================ */
-const APP_VERSION = "4.0 · 16/12/2026"; // à changer à chaque publication : permet de vérifier que l'app est à jour
+const APP_VERSION = "4.1 · 16/12/2026"; // à changer à chaque publication : permet de vérifier que l'app est à jour
 
 /* ---------- utilitaires ---------- */
 const $ = s => document.querySelector(s);
@@ -20,7 +20,10 @@ function frac(n){
 }
 function qty(q,u,mult){
   let v=q*mult;
-  if(u==="g"||u==="ml") v=Math.round(v/5)*5; else v=Math.round(v*4)/4;
+  if(u==="g"||u==="ml") v = v>=100 ? Math.round(v/10)*10 : Math.round(v/5)*5;
+  else if(u==="" && v>=5) v=Math.round(v);
+  else if(u==="" && v>=2) v=Math.round(v*2)/2;
+  else v=Math.round(v*4)/4;
   return (frac(v)+" "+u).trim();
 }
 const grad = r => `linear-gradient(160deg, ${r.c[0]}, ${r.c[1]})`;
@@ -34,7 +37,7 @@ const keepY = fn => { const y=scrollY; fn(); scrollTo(0,y); }; // re-rendre sans
 let favs = new Set(store.get("favs",[]));
 let state = {view:"discover", stack:[], seasonOnly:store.get("seasonOnly",false), univers:store.get("univers","shakies"),
   ckPick:store.get("ckpick",[]), ckWeek:store.get("ckweek",null), ckN:store.get("ckN",3), ckf:{}, randomId:null, picks:[],
-  filter:"tous", base:"toutes", q:"", size:1, side:store.get("side",true), week:store.get("week",null), pick:store.get("pick",[]),
+  filter:"tous", base:"toutes", q:"", size:3, side:store.get("side",true), week:store.get("week",null), pick:store.get("pick",[]),
   picker:false, region:store.get("region","reunion"), priceMode:store.get("priceMode","precis"), exFmt:store.get("exFmt","simple")};
 if(!Array.isArray(state.pick)) state.pick=[];
 if(!Array.isArray(state.ckPick)) state.ckPick=[];
@@ -111,7 +114,7 @@ function go(view){ UI.closeSheet(); state.stack=[]; state.view=view; render(); w
 function push(view){ UI.closeSheet(); state.stack.push({view:state.view, y:scrollY}); state.view=view; render(); window.scrollTo({top:0}); }
 function replace(view){ state.view=view; render(); window.scrollTo({top:0}); }
 function open(id){
-  state.id=id; state.size=1;
+  state.id=id; state.size=3;
   if(state.view==="detail"){ replace("detail"); return; }
   push("detail");
 }
@@ -145,12 +148,12 @@ window.appBack = () => {
 /* ---------- rendu ---------- */
 function renderTabs(){
   const on=currentTab();
-  tabEl.innerHTML = `<div class="tab-brand">Shakies <span>&amp; Chef's Kiss</span></div>`+TABS.map(t=>
+  tabEl.innerHTML = `<div class="tab-brand">Shakies <span>&amp; Foodies</span></div>`+TABS.map(t=>
     `<button class="tab${t.id===on?" on":""}" data-act="tab" data-id="${t.id}" ${t.id===on?'aria-current="page"':""}>${icon(t.icon)}<span>${t.label}</span>${t.id==="week"&&Week.total()?`<i class="tab-badge" aria-label="${Week.total()} recettes prévues">${Week.total()}</i>`:""}</button>`).join("");
 }
 function univSwitch(){
   const chef=state.univers==="chef";
-  return UI.segmented([["shakies","Shakies"],["chef","Plats"]], chef?"chef":"shakies", "univ", {cls:"seg-univ", label:"Univers"});
+  return UI.segmented([["shakies","Shakies"],["chef","Foodies"]], chef?"chef":"shakies", "univ", {cls:"seg-univ", label:"Univers"});
 }
 function renderTop(v){
   const left = v.sub
@@ -160,7 +163,7 @@ function renderTop(v){
   topEl.className = "top"+(v.largeTitle?"":" no-lt")+(v.univ&&!v.sub?" has-univ":"");
   topEl.innerHTML = `<div class="top-l">${left}</div><div class="top-title" aria-hidden="true">${esc(title)}</div><div class="top-r">${v.top?v.top():""}</div>`;
 }
-const versionFooter = () => `<p class="ver">Shakies &amp; Chef's Kiss · version ${esc(APP_VERSION)}</p>`;
+const versionFooter = () => `<p class="ver">Shakies &amp; Foodies · version ${esc(APP_VERSION)}</p>`;
 function render(){
   const v=viewDef();
   document.body.classList.toggle("u-chef", state.univers==="chef");

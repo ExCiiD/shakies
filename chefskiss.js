@@ -1,5 +1,5 @@
 /* ============================================================
-   Chef's Kiss : l'univers des plats, snacks, desserts et sauces.
+   Foodies : l'univers des plats, snacks, desserts et sauces.
    Même concept que Shakies : recette au hasard à l'accueil, suggestions
    dans la barre latérale, recettes, favoris et courses partagés.
    Les données viennent de chefskiss-data.js (window.CK) et chefskiss-data2.js (window.CK2).

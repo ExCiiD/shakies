@@ -102,7 +102,7 @@ ACTIONS.edCancel = () => ACTIONS.back();
 // après l'enregistrement : la fiche remplace l'éditeur (et la fiche ou l'import d'avant)
 function finishEdit(id){
   while(["detail","import"].includes(state.stack.at(-1)?.view)) state.stack.pop();
-  state.imp=null; state.id=id; state.size=1; replace("detail");
+  state.imp=null; state.id=id; state.size=3; replace("detail");
 }
 
 /* ---------- listes éditables : ingrédients et étapes ----------
@@ -220,7 +220,7 @@ function viewCreate(){
   </div>
   ${edGroup(`Ingrédients`, `<div class="ed-list" data-list="sh-ing">${d.ing.map(shIngRow).join("")}</div>
       <button type="button" class="ed-addrow" data-act="edAdd" data-id="sh-ing">${icon("plus",{size:20})}<span>Ajouter un ingrédient</span></button>`,
-    {aside:`<span class="ed-gnote">pour 1 gobelet 700 ml</span>`, foot:"L'ordre de remplissage du gobelet est calculé tout seul. Tu peux coller une liste entière dans un champ."})}
+    {aside:`<span class="ed-gnote">recette de base : 1 gobelet solo (≈ 650 ml)</span>`, foot:"La fiche calcule toute seule les quantités pour 3 personnes et pour le pichet 9 cups, et l'ordre de remplissage. Tu peux coller une liste entière dans un champ."})}
   ${edError("err-ing")}
   <datalist id="ingList">${ED_NAMES.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
   <div id="dup" aria-live="polite"></div>

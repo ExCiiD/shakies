@@ -602,13 +602,21 @@ function ingKey(name){
   if(hit) k=hit[1]; else { k="x_"+n; CAT[k]=[name,EP,"pc",1,"",2]; } // filet de sécurité
   return keyCache[name]=k;
 }
-// Besoins de chaque recette par article (calculés à la demande)
+/* Tailles servies : jamais une seule personne. Les recettes de base sont écrites pour un gobelet solo (≈ 650 ml) ;
+   on les ramène à un volume cible selon leur propre volume, et on mixe dans le pichet 9 cups (2,1 L, ligne MAX ≈ 1,9 L). */
+const SH_SIZES = {
+  3: {label:"3 personnes", note:"≈ 0,9 L", target:900},
+  9: {label:"6 à 9 personnes", note:"pichet 9 cups", target:1900},
+};
+function shVol(r){ return r.ing.reduce((s,[q,u,n])=>s+gOf(q,u,n),0) || 450; }
+function shMult(r, size){ return (SH_SIZES[size]||SH_SIZES[3]).target / shVol(r); }
+// Besoins de chaque recette par article (calculés à la demande), pour une fournée de 3 personnes
 const NEED = {};
 function needFor(id){
   if(NEED[id]) return NEED[id];
-  const r=R.find(x=>x.id===id), m={};
+  const r=R.find(x=>x.id===id), m={}, f=r?shMult(r,3):1;
   if(r) r.ing.forEach(([q,u,n])=>{ const k=ingKey(n); if(!k) return; const c=CAT[k];
-    m[k]=(m[k]||0) + (u==="" ? q*(c[6]||1) : q*(UNIT[u]??1)); });
+    m[k]=(m[k]||0) + f*(u==="" ? q*(c[6]||1) : q*(UNIT[u]??1)); });
   return NEED[id]=m;
 }
 

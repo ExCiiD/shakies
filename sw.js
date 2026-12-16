@@ -1,5 +1,5 @@
 // Service worker : toujours la dernière version en ligne, et l'app marche hors-ligne une fois ouverte une première fois.
-const CACHE = "shakies-v17";
+const CACHE = "shakies-v18";
 const ASSETS = ["./", "./index.html",
   "./css/tokens.css", "./css/base.css", "./css/illus.css", "./css/discover.css", "./css/recipes.css", "./css/week.css", "./css/editor.css",
   "./js/core.js", "./js/icons.js", "./js/ui.js", "./js/shakies.js", "./chefskiss.js", "./js/shop-model.js",

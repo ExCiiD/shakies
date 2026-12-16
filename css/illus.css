@@ -1,0 +1,115 @@
+/* ============================================================
+   Illustrations : gobelet (Shakies) et assiette (Chef's Kiss).
+   Animations reprises telles quelles de la v3.0. Coupées sous prefers-reduced-motion.
+   ============================================================ */
+/* conteneur du gobelet / de l'assiette */
+.cupwrap{margin-top:22px !important;width:min(66vw,290px);flex:0 1 auto;aspect-ratio:240/300;max-height:44vh;min-height:200px;display:grid;place-items:center;margin:4px 0;border:0;background:none;padding:0}
+.cupwrap svg{width:100%;height:100%;overflow:visible}
+.cupwrap.shake{animation:shake .5s}
+@keyframes shake{20%{transform:rotate(-7deg)}45%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}100%{transform:none}}
+
+/* ---------- Cup animations ---------- */
+.w{animation:wave var(--d,4s) linear infinite}
+.w.rev{animation-direction:reverse;animation-duration:calc(var(--d,4s)*1.4)}
+@keyframes wave{to{transform:translateX(100px)}}
+.fill{animation:pour 1.1s cubic-bezier(.2,.8,.2,1)}
+@keyframes pour{from{transform:translateY(190px)}}
+.bub{animation:rise var(--t,3s) ease-in infinite;animation-delay:var(--dl,0s);opacity:0}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-150px);opacity:0}}
+.blob{transform-box:fill-box;transform-origin:50% 100%;animation:wob 3.5s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes wob{50%{transform:scale(1.07,.93)}}
+.ice{transform-box:fill-box;transform-origin:center;animation:bob 3s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes bob{50%{transform:translateY(5px) rotate(8deg)}}
+.drip{animation:drip var(--t,5s) ease-in infinite;animation-delay:var(--dl,0s)}
+@keyframes drip{0%,55%{transform:translateY(0);opacity:.9}100%{transform:translateY(38px);opacity:0}}
+.tw{animation:tw 2.2s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes tw{50%{opacity:.15}}
+.foam{transform-box:fill-box;transform-origin:center;animation:foam 4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes foam{50%{transform:translateY(-2px) scale(1.1)}}
+/* --- gobelet illustré : animations au repos --- */
+.cupsvg *{transform-box:fill-box}
+.cupsvg .straw{transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(2.5deg)}}
+.cupsvg .spark{transform-origin:center;animation:spark 2.4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes spark{0%,100%{opacity:1;scale:1}50%{opacity:.35;scale:.6}}
+.cupsvg .tw{animation:tw 2.2s ease-in-out infinite;animation-delay:var(--dl,0s)}
+.cupsvg .ml{opacity:.55}
+.cupsvg .drift{animation:drift 6s ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+@keyframes drift{to{transform:translate(10px,-6px)}}
+.cupsvg .shard{animation:floaty 3s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes floaty{50%{transform:translateY(-5px) rotate(12deg)}}
+.cupsvg .chunk{transform-origin:center;animation:bob 3s ease-in-out infinite;animation-delay:var(--dl,0s)}
+.cupsvg .foam{transform-origin:50% 100%;animation:foamy 4s ease-in-out infinite}
+@keyframes foamy{50%{transform:scaleY(1.06)}}
+.cupsvg .scoop{transform-origin:50% 100%;animation:squish 3.2s ease-in-out infinite}
+@keyframes squish{50%{transform:scale(1.025,.98)}}
+.cupsvg .gdrip{transform-origin:50% 0;animation:gdrip 3s ease-in-out infinite}
+@keyframes gdrip{50%{transform:scaleY(1.25)}}
+.cupsvg .gloop{transform-origin:50% 100%;animation:wob 3.5s ease-in-out infinite}
+
+/* --- animations d'arrivée, propres à chaque consistance --- */
+.cupsvg.enter .liq{animation:fillUp var(--fd,1s) var(--fe,cubic-bezier(.2,.8,.2,1)) both}
+@keyframes fillUp{from{transform:translateY(200px)}}
+.cupsvg.enter .ml{animation:mlFlash 1.2s ease-out both}
+@keyframes mlFlash{0%{opacity:0;transform:scale(.6)}30%{opacity:1;transform:scale(1.15)}100%{opacity:.55;transform:none}}
+.cupsvg.enter .cupb{transform-origin:50% 100%}
+/* slushy : remplissage, le gobelet frissonne, la glace pilée jaillit, les éclats volent */
+.cupsvg.t-slushy{--fd:.9s}
+.cupsvg.enter.t-slushy .cupb{animation:shiver .55s .85s linear}
+@keyframes shiver{0%,100%{transform:none}20%{transform:translateX(-3px) rotate(-1deg)}40%{transform:translateX(3px) rotate(1deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+.cupsvg.enter.t-slushy .pop{transform-origin:50% 100%;animation:popIn .55s .75s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes popIn{from{transform:scale(0)}}
+.cupsvg.enter.t-slushy .shard{animation:shardOut .8s .85s cubic-bezier(.2,.8,.3,1) both,floaty 3s 1.7s ease-in-out infinite}
+@keyframes shardOut{from{transform:translate(calc(var(--dx)*-1),calc(var(--dy)*-1)) scale(.2);opacity:0}}
+/* léger : remplissage rapide, les morceaux de fruit plongent */
+.cupsvg.t-leger{--fd:.65s}
+.cupsvg.enter.t-leger .chunk{animation:plop .6s cubic-bezier(.3,1.5,.5,1) both,bob 3s 1.4s ease-in-out infinite;animation-delay:calc(.55s + var(--dl)),1.4s}
+@keyframes plop{from{transform:translateY(-70px);opacity:0}}
+/* crémeux : remplissage lent, la mousse monte, cannelle et vanille tombent */
+.cupsvg.t-cremeux{--fd:1.4s;--fe:ease-in-out}
+.cupsvg.enter.t-cremeux .foam{animation:foamIn .6s 1.2s cubic-bezier(.3,1.5,.5,1) both,foamy 4s 1.8s ease-in-out infinite}
+@keyframes foamIn{from{transform:scaleY(0)}}
+.cupsvg.enter.t-cremeux .drop{animation:fallIn .8s cubic-bezier(.4,0,.3,1.4) both;animation-delay:calc(1.5s + var(--dl))}
+@keyframes fallIn{0%{transform:translateY(-130px) rotate(-25deg);opacity:0}70%{transform:translateY(5px);opacity:1}100%{transform:none}}
+/* glacé : la boule de glace tombe et s'écrase, les coulures s'allongent */
+.cupsvg.t-glace{--fd:.9s}
+.cupsvg.enter.t-glace .scoop{animation:scoopDrop .9s .8s cubic-bezier(.5,0,.4,1) both,squish 3.2s 1.8s ease-in-out infinite}
+@keyframes scoopDrop{0%{transform:translateY(-170px)}55%{transform:translateY(0) scale(1.18,.78)}75%{transform:scale(.94,1.08)}100%{transform:none}}
+.cupsvg.enter.t-glace .gdrip{animation:dripIn .7s 1.5s ease-out both,gdrip 3s 2.2s ease-in-out infinite}
+@keyframes dripIn{from{transform:scaleY(0)}}
+/* épais : remplissage lent et lourd, le gobelet fait « boum », avoine et baies tombent */
+.cupsvg.t-epais{--fd:1.7s;--fe:cubic-bezier(.55,0,.3,1)}
+.cupsvg.enter.t-epais .cupb{animation:thud .6s 1.6s ease-out}
+@keyframes thud{0%,100%{transform:none}35%{transform:scale(1.05,.92)}70%{transform:scale(.98,1.03)}}
+.cupsvg.enter.t-epais .gloop{animation:popIn .5s 1.5s cubic-bezier(.3,1.6,.5,1) both,wob 3.5s 2s ease-in-out infinite}
+.cupsvg.enter.t-epais .popb{transform-origin:center;animation:popIn .45s cubic-bezier(.3,1.8,.5,1) both;animation-delay:calc(1.8s + var(--dl))}
+
+/* --- Chef's Kiss : assiette illustrée --- */
+.platewrap{aspect-ratio:240/280}
+.platesvg{overflow:visible}
+.platesvg *{transform-box:fill-box}
+.platesvg .spark{transform-origin:center;animation:spark 2.4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+.platesvg .steam{animation:steam 2.6s ease-in-out infinite;animation-delay:var(--dl,0s);opacity:0}
+@keyframes steam{0%{transform:translateY(10px);opacity:0}30%{opacity:.75}100%{transform:translateY(-22px);opacity:0}}
+.platesvg .lid{transform-origin:50% 100%}
+.platesvg.k-vapeur .lid{animation:lidPuff 4s ease-in-out infinite}
+@keyframes lidPuff{0%,70%,100%{transform:none}80%{transform:translateY(-6px) rotate(-3deg)}90%{transform:translateY(-2px) rotate(1deg)}}
+.platesvg .liqpop{transform-origin:center;animation:simmer 3s ease-in-out infinite}
+@keyframes simmer{50%{transform:scale(1.02,.92)}}
+.platesvg.enter .dish{animation:dishIn .7s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 100%}
+@keyframes dishIn{from{transform:translateY(40px) scale(.7);opacity:0}}
+.platesvg.enter .pop{animation:popIn .45s cubic-bezier(.3,1.8,.5,1) both;animation-delay:var(--dl,.9s);transform-origin:center}
+.platesvg.enter.k-assiette .dish{animation:plateSpin .8s cubic-bezier(.3,1.3,.5,1) both;transform-origin:center}
+@keyframes plateSpin{from{transform:rotate(-25deg) scale(.4);opacity:0}}
+.platesvg.enter.k-coupe .slice{animation:fillUp 1.1s .3s cubic-bezier(.2,.8,.2,1) both}
+.platesvg.enter.k-dessert .slice{animation:sliceDrop .8s .2s cubic-bezier(.5,0,.4,1) both;transform-origin:50% 100%}
+@keyframes sliceDrop{0%{transform:translateY(-150px)}60%{transform:translateY(0) scale(1.08,.86)}80%{transform:scale(.97,1.04)}100%{transform:none}}
+.platesvg.enter .cream{animation:popIn .5s 1s cubic-bezier(.3,1.8,.5,1) both;transform-origin:50% 100%}
+.platesvg.enter.k-bocal .lid{animation:lidDrop .7s .5s cubic-bezier(.5,0,.4,1.5) both}
+@keyframes lidDrop{from{transform:translateY(-90px) rotate(-30deg);opacity:0}}
+.platesvg.enter.k-vapeur .lid{animation:lidLift 1.3s .6s ease-in-out both,lidPuff 4s 2s ease-in-out infinite}
+@keyframes lidLift{0%{transform:none}40%{transform:translate(30px,-40px) rotate(14deg)}70%{transform:translate(30px,-40px) rotate(14deg)}100%{transform:none}}
+.platesvg.enter.k-soupe .chop{animation:fallIn .7s .9s cubic-bezier(.4,0,.3,1.4) both}
+.platesvg.enter .chop{animation:fallIn .7s .9s cubic-bezier(.4,0,.3,1.4) both}
+
+@media (prefers-reduced-motion: reduce){ svg *, .cupwrap{animation:none!important} }

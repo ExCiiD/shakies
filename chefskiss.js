@@ -2,7 +2,8 @@
    Foodies : l'univers des plats, snacks, desserts et sauces.
    Même concept que Shakies : recette au hasard à l'accueil, suggestions
    dans la barre latérale, recettes, favoris et courses partagés.
-   Les données viennent de chefskiss-data.js (window.CK) et chefskiss-data2.js (window.CK2).
+   Les données viennent de chefskiss-data.js (window.CK), chefskiss-data2.js (window.CK2) et chefskiss-data3.js
+   (window.CK3 : boulangerie, pâtisserie et recettes de fête ; window.CK_FETES : occasions des recettes existantes).
    Ce fichier = le modèle (classement, décor, illustration, photos). Vues : js/views/*.js ;
    courses : js/shop-model.js. Dépend de js/core.js et js/shakies.js (uid, INK, mixHex…).
    ============================================================ */
@@ -20,28 +21,36 @@ const CK_GROUPS = {
     ["pates","Pâtes","🍝",/p[aâ]tes|pasta|conchiglion|spaghett|lasagn|penne|fettucc|tagliatell|linguine|bucatini|pappardelle|macaroni|ravioli|gnocchi|gnudi|cannelloni|tortellini|orecchiette|rigatoni|cacio|carbonara|bolognese|amatriciana|puttanesca|arrabbiata|alfredo|pastitsio|mac ?(&|and|n) ?cheese|ravioles/i],
     ["nouilles","Nouilles","🥢",/nouille|noodle|udon|soba|yakisoba|japchae|pad thai|pad see|bo bun|vermicelle|mian\b|dan dan|chow mein|lo mein|tteokbokki|biang/i],
     ["riz","Riz","🍚",/\briz\b|risotto|paella|bibimbap|nasi|donburi|katsudon|oyakodon|pilaf|koshari|mjadra|biryani|kare raisu|onigiri|sushi|kimbap|poke|fried rice|khao|spanakorizo/i],
-    ["mijote","Curry & mijotés","🍛",/curry|saag|paneer|bhaji|gigantes|plaki|rajma|masala|korma|tikka|massaman|panang|phanaeng|\bdal\b|dahl|chana|aloo gobi|tajine|tagine|bourguignon|blanquette|daube|rago[uû]t|mijot|chili|cassoulet|navarin|osso|carbonnade|stroganoff|goulash|coq au vin|rougail|yassa|mole\b|barbacoa|cochinita|carnitas|couscous|choucroute|pot-au-feu|fricass|basquaise|brais|confit|kleftiko|foul|fasolakia|briam|ratatouille|caponata|imam|shakshuka|chakchouka|mapo|porc au caramel|thit kho|bœuf aux carottes|boeuf aux carottes|lathera/i],
+    ["mijote","Curry & mijotés","🍛",/curry|saag|paneer|bhaji|gigantes|plaki|rajma|masala|korma|tikka|massaman|panang|phanaeng|\bdal\b|dahl|chana|aloo gobi|tajine|tagine|bourguignon|blanquette|daube|rago[uû]t|mijot|chili|cassoulet|navarin|osso|carbonnade|stroganoff|goulash|coq au vin|rougail|yassa|mole\b|\bcari\b|massal|civet|barbacoa|cochinita|carnitas|couscous|choucroute|pot-au-feu|fricass|basquaise|brais|confit|kleftiko|foul|fasolakia|briam|ratatouille|caponata|imam|shakshuka|chakchouka|mapo|porc au caramel|thit kho|bœuf aux carottes|boeuf aux carottes|lathera/i],
     ["four","Gratins & tartes","🧀",/gratin|clafoutis|parmentier|moussaka|quiche|tarte|tourte|souffl|tartiflette|flammekueche|pissaladi|aligot|parmigiana|endives|tian|r[oô]ti|en crapaudine|lasagnes v|fondue|raclette|fondant sal/i],
     ["salade","Salades & bowls","🥗",/salade|bowl|tabou|fattoush|caprese|ceviche|aguachile|tartare|carpaccio|tataki|gado|som tum|ni[cç]oise|panzanella|vitello|esquites|goma-ae/i],
     ["oeufs","Œufs","🍳",/(^|[^b])[oœ]uf|omelette|huevos|tamagoyaki|frittata|kuku|brouillade|tortilla de patatas|brik/i],
     ["galette","Galettes & farcis","🫓",/galette|cr[eê]pe|jianbing|man.ouch|b[aá]nh x[eè]o|farci|mahshi|chiles|dolma|fatteh|rouleaux|bharta/i],
-    ["viande","Viandes & poissons","🍗",/fritto|brochette|kefta|steak|escalope|c[oô]te|grill|plancha|teriyaki|tonkatsu|cotoletta|milanese|saltimbocca|piccata|meuni[eè]re|moules|crevette|gambas|poisson|saumon|thon|cabillaud|sole|poulet|b[oœ]uf|porc|canard|agneau|veau|tandoori|bulgogi|yakitori|satay|chich|polpette|keftedes|boulettes|laqu[eé]|kung pao|gong bao|aigre-doux|sweet and sour|tofu|seitan|tempeh/i],
+    ["viande","Viandes & poissons","🍗",/fritto|brochette|kefta|steak|escalope|c[oô]te|grill|plancha|teriyaki|tonkatsu|cotoletta|milanese|saltimbocca|piccata|meuni[eè]re|moules|crevette|saint-jacques|st-jacques|gambas|poisson|saumon|thon|cabillaud|sole|poulet|b[oœ]uf|porc|canard|agneau|veau|tandoori|bulgogi|yakitori|satay|chich|polpette|keftedes|boulettes|laqu[eé]|kung pao|gong bao|aigre-doux|sweet and sour|tofu|seitan|tempeh/i],
     ["autre","Autres plats","🍽️"]]],
   snack: ["Snacks & entrées","🥟","Snack",[
-    ["vapeur","Bao, raviolis & dim sum","🥟",/gyoza|wonton|dim sum|siu mai|har gow|jiaozi|xiao long|\bbao\b|baozi|\bpao\b|raviol|dumpling|manti|b[aá]nh cu[oố]n|b[aá]nh bao|zongzi|momo|shish barak/i],
-    ["friture","Fritures & beignets","🍤",/nems?\b|samosa|beignet|bhaji|croquet|korokke|arancini|suppl[iì]|falafel|tempura|takoyaki|wu gok|pakora|fritto|ebi fry|tofu tod|chả giò|cigare|frites|patatas|batata|aloo tikki|kibbeh|wings|ailes/i],
+    ["vapeur","Bao, raviolis & dim sum","🥟",/gyoza|wonton|dim sum|siu mai|har gow|jiaozi|xiao long|\bbao\b|baozi|\bpao\b|raviol|dumpling|manti|b[aá]nh cu[oố]n|b[aá]nh bao|zongzi|momo|shish barak|bouchons?\b/i],
+    ["friture","Fritures & beignets","🍤",/nems?\b|samou?ss?a|accras?\b|bonbons? piment|beignet|bhaji|croquet|korokke|arancini|suppl[iì]|falafel|tempura|takoyaki|wu gok|pakora|fritto|ebi fry|tofu tod|chả giò|cigare|frites|patatas|batata|aloo tikki|kibbeh|wings|ailes/i],
     ["feuillete","Feuilletés & galettes","🥙",/b[öo]rek|chausson|empanada|tiropita|spanakopita|feuillet|galette|cr[eê]pe|pancake|okonomiyaki|jianbing|cong you|g[öo]zleme|man.ouch|fatayer|quesadilla|arepa|b[aá]nh x[eè]o|b[aá]nh kh[oọ]t|karipap|goug[eè]re|p[aã]o de queijo|naan|socca|pide|blini|kartoffelpuffer|gui cai|humitas|tamales/i],
     ["dip","Dips & tartinades","🥣",/houmous|hummus|baba|tzatziki|guacamole|\bdip\b|tapenade|tarama|labneh|muhammara|caviar|ktipiti|tirokafteri|skordalia|queso|melitzano|zaalouk|pico de gallo|salsa|trempette/i],
     ["street","Street food & sandwichs","🌯",/crostini|croque|b[aá]nh m[iì]|nachos|tostada|taquito|arayes|sandwich|bruschetta|toast|elotes|yakitori|satay|brochette|tteokkochi|karaage|dakgangjeong|chicken|wings|saganaki|halloumi|pissaladi|focaccia|pizza|tacos|hot.?dog|yakisoba/i],
-    ["froid","Rouleaux & bouchées froides","🍙",/rouleaux|tamagoyaki|onigiri|kimbap|gimmari|maki|sushi|ceviche|tartare|edamame|crackers|chips|pois chiches r[oô]tis|tofu|concombre/i],
+    ["froid","Rouleaux & bouchées froides","🍙",/rouleaux|tamagoyaki|onigiri|kimbap|gimmari|maki|sushi|ceviche|tartare|edamame|crackers|chips|pois chiches r[oô]tis|tofu|concombre|terrine|foie gras|verrine|roul[eé]s/i],
     ["autre","Autres snacks","🥨"]]],
   sucre: ["Sucré","🍰","Sucré",[
-    ["gateaux","Gâteaux & biscuits","🎂",/g[aâ]teau|cake|cheesecake|brownie|cookie|clafoutis|fondant|biscuit|sabl[eé]|cantuccini|amaretti|langues? de chat|energy|barres?|truffe|halva|basbousa|namoura|tres leches|torta|crumble/i],
-    ["boulangerie","Boulangerie & petit-déj","🥐",/croissant|chocolatine|pain au|brioche|kouign|cinnamon|roul[eé]s|pain perdu|cr[eê]pe|gaufre|pancake|dorayaki|beignet|churros|loukoumad|zeppole|\bbao\b|\bpao\b|nai wong|muffin|chausson|bougatsa|granola|porridge|bowl|toast|tartine|bagel|scone|b[aá]nh bao/i],
-    ["patisserie","Pâtisserie","🧁",/tarte|tatin|macaron|[eé]clair|choux|paris-brest|profiterole|chouquette|mille-feuille|op[eé]ra|fraisier|entremets|trop[eé]zienne|baba|savarin|canel[eé]|financier|madeleine|cannoli|baklava|knafeh|galaktobour|past[eé]is|nata|dan tat|\bfar\b|pavlova|meringu|amandine|charlotte|b[uû]che|ma.amoul|portokalopita|torta della nonna|halawet/i],
+    ["gateaux","Gâteaux & biscuits","🎂",/g[aâ]teau|cake|cheesecake|brownie|cookie|clafoutis|fondant|biscuit|sabl[eé]|cantuccini|amaretti|langues? de chat|energy|barres?|truffe|halva|basbousa|namoura|tres leches|torta|crumble|mendiant/i],
+    ["petitdej","Crêpes, gaufres & petit-déj","🥞",/pain perdu|cr[eê]pe|gaufre|pancake|dorayaki|beignet|churros|loukoumad|zeppole|\bbao\b|\bpao\b|nai wong|muffin|chausson|bougatsa|granola|porridge|bowl|toast|tartine|scone|b[aá]nh bao/i],
     ["cremes","Crèmes & desserts frais","🍮",/mousse|cr[eè]me|panna|pudding|riz au lait|flan|zabaione|sabayon|[iî]le flottante|affogato|sorbet|glace|verrine|chia|sago|tiramisu|mochi|tao sa|haricots rouges|sticky|perles|skyr|yaourt/i]]],
+  boulangerie: ["Boulangerie","🥐","Boulangerie",[
+    ["brioche","Brioches & pains sucrés","🍞",/brioche|panettone|stollen|pains? au (beurre|lait)|couronne|kringle/i],
+    ["viennoiserie","Viennoiseries","🥐",/croissant|chocolatine|pains? (au chocolat|aux raisins)|kouign|cinnamon|roul[eé]s|chinois/i],
+    ["pain","Pains & focaccias","🥖"]]],
+  patisserie: ["Pâtisserie","🧁","Pâtisserie",[
+    ["choux","Choux & éclairs","🍩",/choux|[eé]clair|paris-brest|profiterole|chouquette|zeppole|croquembouche|religieuse|saint-honor/i],
+    ["tartes","Tartes & galettes","🥧",/tarte(?! trop)|tatin|tourte|galette des rois|pithivier|amandine|nata|dan tat|torta della nonna/i],
+    ["orient","Pâtisseries d'Orient & d'ailleurs","🍯",/baklava|knafeh|galaktobour|halawet|ma.amoul|cannoli|portokalopita|kata[iï]f/i],
+    ["petits","Petits gâteaux","🍪",/macaron|financier|madeleine|canel[eé]|\bfar\b/i],
+    ["entremets","Entremets & gâteaux de fête","🎂"]]],
   accomp:["Accompagnements","🥗","Accompagnement",[
-    ["pain","Pains","🥖",/pain|focaccia|naan|pita|ciabatta|bagel|piadina|brioche/i],
     ["feculent","Féculents","🥔",/frites|pur[eé]e|riz|pommes? de terre|polenta|gratin dauphinois|aligot|patatas|sarladaise|gnocchi|semoule|boulgour|quinoa|lentilles|haricots|pois chiches|refritos/i],
     ["dip","Dips & tartinades","🥣",/houmous|hummus|baba|tzatziki|guacamole|\bdip\b|tapenade|tarama|labneh|muhammara|caviar/i],
     ["legume","Légumes & salades","🥦",/l[eé]gume|salade|taboul|gaspacho|gazpacho|dolma|blette|gratin|chou|kimchi|edamame|[eé]pinard|courgette|aubergine|haricots verts|carotte|brocoli|ratatouille|caponata|champignon|poivron|concombre/i],
@@ -52,9 +61,17 @@ const CK_GROUPS = {
     ["sauce","Sauces","🫙"]]],
 };
 // ordre de recherche des sous-types (le premier qui correspond gagne) et sous-type par défaut
-const CK_MATCH = {sucre:{order:["patisserie","boulangerie","gateaux","cremes"], fallback:"gateaux"}};
+const CK_MATCH = {sucre:{order:["petitdej","gateaux","cremes"], fallback:"gateaux"},
+  patisserie:{order:["choux","tartes","orient","petits","entremets"], fallback:"entremets"}};
+// Boulangerie et Pâtisserie : groupes à part, au même niveau que Plats, Snacks, Sucré… Règles déterministes sur le titre,
+// appliquées seulement aux recettes classées Sucré ou Accompagnements (jamais à un plat, un snack ou une sauce,
+// ni à une recette dont le type a été choisi à la main, grpSel) :
+//  - Pâtisserie (testée d'abord, depuis Sucré) : gâteaux élaborés, tartes sucrées, entremets, choux, pâtisseries d'Orient ;
+//  - Boulangerie (depuis Sucré ou Accompagnements) : pains, viennoiseries, brioches, focaccias, pains réunionnais.
+const CK_PATIS=/tarte|tatin|tourte|galette des rois|pithivier|macaron|[eé]clair|choux|paris-brest|profiterole|chouquette|mille-feuille|op[eé]ra|fraisier|entremets|trop[eé]zienne|\bbaba\b|savarin|canel[eé]|financier|madeleine|cannoli|baklava|knafeh|galaktobour|past[eé]is|nata|dan tat|\bfar\b|pavlova|meringu|amandine|charlotte|b[uû]che|ma.amoul|portokalopita|torta della nonna|halawet|zeppole|croquembouche|religieuse|saint-honor|layer cake|number cake|for[eê]t.noire|g[aâ]teau d.anniversaire/i;
+const CK_BOUL=/croissant|chocolatine|pains? (au chocolat|aux raisins|au beurre|au lait|bouchon|de mie|de campagne|complet|pita)|brioche(?!s? vapeur)|kouign|cinnamon|focaccia|ciabatta|baguette|fougasse|bagel|\bnaan\b|panettone|stollen|couronne des rois/i;
 const CK_SWEET=/cookie|g[aâ]teaux?\b(?! de riz)|\bcake|muffins?\b(?! sal| anglais)|brownie|pancakes?\b(?! sal| japonais|\/pizza)|cr[eê]pes?\b(?! sal| compl| bretonne| sarrasin| forest| [aà] la ciboule| chinoise| vietnam| croustillante| turque)|gaufre|cantuccini|amaretti|langues? de chat|biscuit|sabl[eé]s|bougatsa|churros|beignets? (?!d.oignon)|loukoumad|energy|barres?|granola|porridge|chia|pudding|brioche(?!s? vapeur)|croissant|chocolat|cinnamon|kouign|pain perdu|dorayaki|mochi|tao sa|haricots rouges douce|sago|sticky|nai wong|confiture|caramel|baklava|halva|truffe|madeleine|financier|canel|chouquette|zeppole|knafeh|ma.amoul|basbousa|skyr bowl|pomme r[oô]tie|tiramisu|sorbet|panna|mousse|smoothie bowl/i;
-const CK_MEAT=/rag[uù]|bolognese|bolognaise|carbonara|amatriciana|poulet|volaille|b[oœ]uf|porc|veau|agneau|mouton|canard|dinde|lardon|jambon|bacon|saucisse|chorizo|guanciale|pancetta|prosciutto|salami|merguez|viande|hach[eé]|magret|g[eé]sier|foie|poisson|saumon|thon|cabillaud|crevette|gambas|moules?|palourde|vongole|calamar|poulpe|anchois|sardine|crabe|homard|fruits de mer|sauce (de )?poisson|nuoc|n[ưu][oớ]c m[aắ]m|fish sauce|hu[iî]tre|g[eé]latine|bouillon de (poulet|b[oœ]uf|volaille|viande)|fond de (veau|volaille)|tarama|[oœ]ufs de|bonite|dashi|katsuobushi|escargot|lapin|caille|char siu|saindoux|graisse (de canard|d.oie)|mo[eë]lle|kefta|chair|ribs|travers|oxtail|lamb|chicken|beef|pork|shrimp|bœuf|steak|escalope|côte|cuisse|pilon|blanc de/i;
+const CK_MEAT=/rag[uù]|bolognese|bolognaise|carbonara|amatriciana|poulet|volaille|b[oœ]uf|porc|veau|agneau|mouton|canard|dinde|lardon|jambon|bacon|saucisse|chorizo|guanciale|pancetta|prosciutto|salami|merguez|viande|hach[eé]|magret|g[eé]sier|foie|poisson|saumon|thon|cabillaud|crevette|gambas|moules?|palourde|vongole|calamar|poulpe|anchois|sardine|crabe|homard|fruits de mer|sauce (de )?poisson|nuoc|n[ưu][oớ]c m[aắ]m|fish sauce|hu[iî]tre|g[eé]latine|bouillon de (poulet|b[oœ]uf|volaille|viande)|fond de (veau|volaille)|tarama|[oœ]ufs de|bonite|dashi|katsuobushi|escargot|lapin|caille|char siu|saindoux|graisse (de canard|d.oie)|mo[eë]lle(?!ux)|kefta|morue|saint-jacques|st-jacques|chair|ribs|travers|oxtail|lamb|chicken|beef|pork|shrimp|bœuf|steak|escalope|côte|cuisse|pilon|blanc de/i;
 const CK_ANIMAL=/\blait\b(?! de coco| d.amande| d.avoine| de soja| de riz| v[eé]g[eé]tal| de noisette)|beurre(?! de cacahu| d.amande| de cajou| de noix| de s[eé]same)|cr[eè]me(?! de coco| v[eé]g[eé]tale| de soja)|fromage|yaourt|yogourt|[oœ]ufs?\b|jaunes? d|blancs? d|miel|mozzarella|parmesan|parmigiano|pecorino|feta|ricotta|mascarpone|ghee|paneer|halloumi|ch[eè]vre|cheddar|emmental|gruy|comt[eé]|skyr|lait concentr|cream cheese|labneh|burrata|gorgonzola|reblochon|raclette|ricotta|beurre clarifi/i;
 function ckClassify(r){
   const title=r.n, ings=r.i.map(x=>x[0]).join(" | ");
@@ -68,6 +85,10 @@ function ckClassify(r){
   else if(r.ty==="Side") grp=CK_SWEET.test(title)?"sucre":"accomp";
   else if(r.ty==="Snack"||r.ty==="Breakfast") grp=CK_SWEET.test(title)?"sucre":(r.ty==="Snack"?"snack":"plat");
   else grp=CK_SWEET.test(title)&&!/poulet|porc|b[oœ]uf/i.test(title)?"sucre":"plat";
+  if(!r.grpSel || !CK_GROUPS[r.grpSel]){
+    if(grp==="sucre" && CK_PATIS.test(title)) grp="patisserie";
+    else if((grp==="sucre"||grp==="accomp") && CK_BOUL.test(title) && !/salade/i.test(title)) grp="boulangerie";
+  }
   const subs=CK_GROUPS[grp][3], rule=CK_MATCH[grp];
   const ordered = rule ? rule.order.map(k=>subs.find(s=>s[0]===k)) : subs;
   const hit = ordered.find(s=>s[3]&&s[3].test(title));
@@ -84,20 +105,20 @@ const CK_CUISINES = {
   "Méditerranéen":{icon:"🫒",c:["#e9f0d2","#3f7cac"]}, "Américain":{icon:"🍔",c:["#ffe3e3","#1c4e9e"]},
   "Créole":{icon:"🌴",c:["#fff0c2","#e8590c"]}, "Autre":{icon:"🌍",c:["#efe6dc","#8a5a3c"]},
 };
-const CK_DIFF = {"Rapide/Facile":{icon:"⚡",label:"Rapide"}, "Typique/Traditionnel":{icon:"🏡",label:"Typique"}, "Exceptionnel/Fête":{icon:"🎉",label:"Fête"}};
+const CK_DIFF = {"Rapide/Facile":{icon:"⚡",label:"Rapide"}, "Typique/Traditionnel":{icon:"🏡",label:"Typique"}, "Exceptionnel/Fête":{icon:"🎉",label:"Élaboré"}};
 const CK_COOK = {"Four":"🔥","Poêle & gril":"🍳","Wok":"🥘","Casserole":"🫕","Mijoté":"🍲","Vapeur":"♨️","Friture":"🍟","Sans cuisson":"❄️","Mixeur":"🌀","Autre":"🍽️"};
 
 // Emoji et couleur de nourriture déduits du nom de la recette
 const CK_EMO = [
  [/pizza|calzone|pide|man.ouch|flammekueche|pissaladi/i,"🍕"],[/burger/i,"🍔"],[/taco|birria|quesadill|enchilad|fajita|burrito|tostada|taquito|flauta|nachos/i,"🌮"],
  [/ramen|ph[ởo]\b|laksa|udon|soba|nouille|noodle|mian|yakisoba|japchae|pad thai|pad see|bo bun/i,"🍜"],[/soupe|velout|bouillon|minestrone|gaspacho|gazpacho|borscht|congee|pozole|ribollita|bouillabaisse|miso|tom yum|tom kha|corbas/i,"🍲"],
- [/curry|masala|dal|dahl|korma|tikka|massaman|panang|vindaloo|chana|kare/i,"🍛"],[/sushi|onigiri|kimbap|maki/i,"🍙"],[/riz|risotto|paella|bibimbap|nasi|donburi|katsudon|oyakodon|pilaf|koshari|mjadra/i,"🍚"],
+ [/curry|\bcari\b|massal|masala|dal|dahl|korma|tikka|massaman|panang|vindaloo|chana|kare/i,"🍛"],[/sushi|onigiri|kimbap|maki/i,"🍙"],[/riz|risotto|paella|bibimbap|nasi|donburi|katsudon|oyakodon|pilaf|koshari|mjadra/i,"🍚"],
  [/p[aâ]tes|spaghetti|lasagn|penne|fettuccine|bucatini|pappardelle|ravioli|gnocchi|gnudi|macaroni|tortellini|cacio|carbonara|bolognese|ragu|ragù|pastitsio/i,"🍝"],
  [/gyoza|wonton|dim sum|siu mai|har gow|jiaozi|xiao long|bao|pao|mochi|dumpling|manti|momo/i,"🥟"],[/nem|rouleau|spring roll|samosa|b[öo]rek|empanada|chausson|cigare/i,"🥠"],
  [/salade|tabou|fattoush|caprese|ceviche|aguachile|poke|bowl/i,"🥗"],[/cr[eê]pe|galette|pancake|blini|jianbing|b[aá]nh x[eè]o|okonomiyaki/i,"🥞"],[/gaufre/i,"🧇"],
- [/cookie|sabl|cantuccini|amaretti|ma.amoul|langue/i,"🍪"],[/cheesecake|g[aâ]teau|cake|fraisier|op[eé]ra|brownie|fondant|tarte|tatin|clafoutis|far |flan|basbousa|tres leches|tiramisu|roul[eé]/i,"🍰"],
+ [/cookie|sabl|cantuccini|amaretti|ma.amoul|langue/i,"🍪"],[/cheesecake|g[aâ]teau|cake|b[uû]che|galette des rois|charlotte|pavlova|for[eê]t.noire|fraisier|op[eé]ra|brownie|fondant|tarte|tatin|clafoutis|far |flan|basbousa|tres leches|tiramisu|roul[eé]/i,"🍰"],
  [/mousse|cr[eè]me|panna|pudding|riz au lait|zabaione|sabayon|[iî]le flottante|affogato|sorbet|glace/i,"🍮"],[/chocolat|truffe/i,"🍫"],
- [/croissant|chocolatine|pain au|brioche|kouign|cinnamon|roul[eé]s/i,"🥐"],[/pain|focaccia|ciabatta|naan|pita|bagnat|piadina|arepa|bruschetta|croque|sandwich|b[aá]nh m[iì]|toast|muffin anglais/i,"🥖"],
+ [/croissant|chocolatine|pains? au|brioche|kouign|cinnamon|roul[eé]s à la|panettone|stollen|couronne des rois/i,"🥐"],[/pain|focaccia|ciabatta|naan|pita|bagnat|piadina|arepa|bruschetta|croque|sandwich|b[aá]nh m[iì]|toast|muffin anglais/i,"🥖"],
  [/churros|beignet|loukoumad|zeppole|chouquette|profiterole|[eé]clair|choux|paris-brest|gouger/i,"🍩"],[/macaron/i,"🍬"],[/baklava|knafeh|halawet|galaktobour|bougatsa|portokalopita/i,"🍯"],
  [/houmous|hummus|baba|tzatziki|guacamole|dip|tapenade|tarama|labneh|muhammara|caviar|melitzano|skordalia|tirokafteri|ktipiti|zaalouk|foul|pico|salsa|aïoli|aioli|toum/i,"🥣"],
  [/sauce|huile|vinaigrette|mayonnaise|b[eé]chamel|pesto|harissa|confit d.oignon|beurre|ketchup|teriyaki|hoisin|chili oil|hollandaise|b[eé]arnaise|tartare\)|tao sa|p[aâ]te de haricot|cr[eè]me p[aâ]tissi/i,"🫙"],
@@ -116,17 +137,24 @@ const CK_FOOD = [ // couleur de la nourriture selon les mots-clés
  [/citron|lemon|limoncello/i,["#fff5b0","#e6c229"]],[/poisson|crevette|saumon|thon|fruits de mer|moules/i,["#ffd9c9","#e07a5f"]],[/fromage|cheese|gratin|alfredo|carbonara|cacio|b[eé]chamel|blanquette|cr[eè]me/i,["#fff3d6","#d9b26a"]],
  [/b[oœ]uf|bourguignon|steak|agneau|braise|daube|cassoulet/i,["#d9a58a","#7a3b28"]],[/poulet|volaille|yassa|coq/i,["#ffe0b2","#c67b3a"]],
 ];
-// Recettes compactes de chefskiss-data2.js -> même format que chefskiss-data.js
-function expandCK([id,n,ty,ca,cu,d,p,c,mr,m,ings,steps]){
+// Recettes compactes de chefskiss-data2.js et chefskiss-data3.js -> même format que chefskiss-data.js
+// (13e champ facultatif : occasions de fête, « noel,reveillon »)
+function expandCK([id,n,ty,ca,cu,d,p,c,mr,m,ings,steps,occ]){
   const di={R:"Rapide/Facile",T:"Typique/Traditionnel",F:"Exceptionnel/Fête"}[d];
   const i=ings.split("|").map(s=>s.trim()).filter(Boolean).map(s=>{ const k=s.indexOf("="); return [s.slice(0,k).trim(), s.slice(k+1).trim()]; });
-  return {id,n,ty,ca,cu,di,p,c,mr,m,op:/one.?pot/i.test(mr)?1:0,i,s:steps.split("|").map(s=>s.trim()).filter(Boolean)};
+  const r={id,n,ty,ca,cu,di,p,c,mr,m,op:/one.?pot/i.test(mr)?1:0,i,s:steps.split("|").map(s=>s.trim()).filter(Boolean)};
+  if(occ) r.occ=occSplit(occ);
+  return r;
 }
 let CKD=null; // recettes décorées (emoji, couleurs, illustration)
 function ckData(){
   if(CKD) return CKD;
   const edits=store.get("ckedits",{}), customs=store.get("ckcustom",[]);
-  CKD = (window.CK||[]).concat((window.CK2||[]).map(expandCK)).map(r=>edits[r.id]?{...edits[r.id],edited:true}:r).concat(customs.map(r=>({...r,custom:true}))).map(r=>{
+  const occ={}; // occasions par id : gardées si la recette est modifiée
+  Object.entries(window.CK_FETES||{}).forEach(([id,o])=>occ[id]=occSplit(o));
+  const base=(window.CK||[]).concat((window.CK2||[]).map(expandCK), (window.CK3||[]).map(expandCK));
+  base.forEach(r=>{ if(r.occ&&r.occ.length) occ[r.id]=[...new Set([...(occ[r.id]||[]),...r.occ])]; });
+  CKD = base.map(r=>edits[r.id]?{...edits[r.id],edited:true}:r).concat(customs.map(r=>({...r,custom:true}))).map(r=>{
     const txt=r.n+" "+r.ca;
     const emo=(CK_EMO.find(([re])=>re.test(r.n))||[0,CK_TYPES[r.ty]?.icon||"🍽️"])[1];
     const food=(CK_FOOD.find(([re])=>re.test(r.n))||CK_FOOD.find(([re])=>re.test(r.i.map(x=>x[0]).join(" ")))||[0,null])[1] || (CK_CUISINES[r.cu]||CK_CUISINES.Autre).c;
@@ -136,7 +164,7 @@ function ckData(){
       : r.ty==="Dessert" ? "dessert"
       : (r.ty==="Snack" && /gyoza|wonton|dim sum|siu mai|har gow|jiaozi|xiao long|bao|pao|mochi|bánh bao|zongzi|dumpling/i.test(r.n)) ? "vapeur"
       : r.ty==="Breakfast" ? "assiette" : (r.ty==="Snack" ? "planche" : "assiette");
-    return {...r, ...ckClassify(r), cook:r.c, emoji:emo, c:food, kind, t:r.p+r.c, ingTxt:r.i.map(x=>x[0]).join(" ").toLowerCase()};
+    return {...r, ...ckClassify(r), cook:r.c, emoji:emo, c:food, kind, t:r.p+r.c, ingTxt:r.i.map(x=>x[0]).join(" ").toLowerCase(), occ:r.custom?(r.occ||[]):(occ[r.id]||[])};
   });
   return CKD;
 }
@@ -228,7 +256,9 @@ function plateSVG(r, enter=true){
 
 /* ---------- Accueil ---------- */
 function ckPickRandom(){
-  const D=ckData(); let r;
+  let D=ckData();
+  if(fetesOn()){ const p=D.filter(r=>r.occ.length); if(p.length>5) D=p; } // saison des fêtes : pastille de l'accueil
+  let r;
   do { r=D[Math.floor(Math.random()*D.length)]; } while(D.length>1 && r.id===state.ckRandom);
   state.ckRandom=r.id;
   const others=D.filter(x=>x.id!==r.id).sort(()=>Math.random()-.5);

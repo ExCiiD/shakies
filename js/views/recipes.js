@@ -38,12 +38,15 @@ RV.card = r => {
 const card = r => RV.card(r), ckCard = r => RV.card(r);
 
 /* ---------- filtres ----------
-   Shakies : state.base, state.texture, state.filter (goût ou « perso »).
-   Plats : state.ckf = {grp, sub, reg, cu, di, m}. */
+   Shakies : state.base, state.texture, state.filter (goût ou « perso »), state.fete (occasion).
+   Plats : state.ckf = {grp, sub, fe, reg, cu, di, m}.
+   Fêtes (les deux univers) : « tous » = sans filtre, « fetes » = toutes les occasions, sinon une clé de FETES. */
+RV.feteOpts = () => [["tous","Tout"],["fetes","Toutes les fêtes"],...Object.entries(FETES).map(([k,f])=>[k,f.label])];
+RV.feteNote = v => FETES[v]?.hint ? RV.cap(FETES[v].hint) : "";
 RV.filterDefs = () => {
   if(!RV.isChef()){
     if(TX[state.filter]){ state.texture=state.filter; state.filter="tous"; }
-    state.texture = state.texture || "tous"; state.base = state.base || "toutes"; state.filter = state.filter || "tous";
+    state.texture = state.texture || "tous"; state.base = state.base || "toutes"; state.filter = state.filter || "tous"; state.fete = state.fete || "tous";
     const bases = Object.keys(BASES).filter(b=>R.some(r=>baseOf(r)===b));
     const tags = [...new Set(R.flatMap(r=>r.tags))].filter(t=>t!=="perso");
     return [
@@ -54,15 +57,17 @@ RV.filterDefs = () => {
         opts:[["tous","Toutes"],...Object.entries(TX).map(([k,t])=>[k,t.label])]},
       {key:"filter", label:"Goût", def:"tous", val:state.filter, set:v=>state.filter=v,
         opts:[["tous","Tous"],...(R.some(r=>r.custom)?[["perso","Mes recettes"]]:[]),...tags.map(t=>[t,RV.cap(t)])]},
+      {key:"fete", label:"Fêtes", def:"tous", val:state.fete, set:v=>state.fete=v, opts:RV.feteOpts(), note:RV.feteNote(state.fete)},
     ];
   }
   const D=ckData(), f=state.ckf||(state.ckf={});
-  f.grp=f.grp||"tous"; f.sub=f.sub||"tous"; f.reg=f.reg||"tous"; f.cu=f.cu||"toutes"; f.di=f.di||"toutes"; f.m=f.m||"toutes";
+  f.grp=f.grp||"tous"; f.sub=f.sub||"tous"; f.fe=f.fe||"tous"; f.reg=f.reg||"tous"; f.cu=f.cu||"toutes"; f.di=f.di||"toutes"; f.m=f.m||"toutes";
   const S=(k,v)=>{ f[k]=v; if(k==="grp") f.sub="tous"; };
   const defs=[{key:"grp", label:"Type", def:"tous", val:f.grp, set:v=>S("grp",v), opts:[["tous","Tous"],...Object.entries(CK_GROUPS).map(([k,g])=>[k,g[0]])]}];
   if(f.grp!=="tous") defs.push({key:"sub", label:CK_GROUPS[f.grp][0], def:"tous", val:f.sub, set:v=>S("sub",v),
     opts:[["tous","Tous"],...CK_GROUPS[f.grp][3].filter(s=>D.some(r=>r.grp===f.grp&&r.sub===s[0])).map(s=>[s[0],s[1]])]});
   defs.push(
+    {key:"fe", label:"Fêtes", def:"tous", val:f.fe, set:v=>S("fe",v), opts:RV.feteOpts(), note:RV.feteNote(f.fe)},
     {key:"reg", label:"Régime", def:"tous", val:f.reg, set:v=>S("reg",v), opts:[["tous","Tout"],["veg","Végétarien"],["vegan","Vegan"]]},
     {key:"cu", label:"Cuisine", def:"toutes", val:f.cu, set:v=>S("cu",v), opts:[["toutes","Toutes"],...Object.keys(CK_CUISINES).filter(c=>D.some(r=>r.cu===c)).map(c=>[c,c])]},
     {key:"di", label:"Difficulté", def:"toutes", val:f.di, set:v=>S("di",v), opts:[["toutes","Toutes"],...Object.entries(CK_DIFF).map(([k,v])=>[k,v.label])]},
@@ -85,10 +90,12 @@ RV.results = () => {
     if(state.filter==="perso") list=list.filter(r=>r.custom);
     else if(state.filter!=="tous") list=list.filter(r=>r.tags.includes(state.filter));
     if(state.base!=="toutes") list=list.filter(r=>baseOf(r)===state.base);
+    if(state.fete!=="tous") list=list.filter(r=>isFete(r,state.fete));
   } else {
     const f=state.ckf; list=ckData();
     if(f.grp!=="tous") list=list.filter(r=>r.grp===f.grp);
     if(f.grp!=="tous" && f.sub!=="tous") list=list.filter(r=>r.sub===f.sub);
+    if(f.fe!=="tous") list=list.filter(r=>f.fe==="fetes" ? r.occ.length : r.occ.includes(f.fe));
     if(f.reg==="veg") list=list.filter(r=>r.veg); else if(f.reg==="vegan") list=list.filter(r=>r.vegan);
     if(f.cu!=="toutes") list=list.filter(r=>r.cu===f.cu);
     if(f.di!=="toutes") list=list.filter(r=>r.di===f.di);
@@ -99,7 +106,7 @@ RV.results = () => {
   return list;
 };
 // nombre de cartes affichées : retenu tant que la recherche et les filtres ne changent pas (retour à la position)
-RV.sig = () => JSON.stringify([state.univers, state.q.trim(), state.base, state.texture, state.filter, state.ckf]);
+RV.sig = () => JSON.stringify([state.univers, state.q.trim(), state.base, state.texture, state.filter, state.fete, state.ckf]);
 RV.limit = () => state.rcLim && state.rcLim.sig===RV.sig() ? state.rcLim.n : RV.CHUNK;
 RV.setLimit = n => { state.rcLim={sig:RV.sig(), n}; };
 
@@ -248,7 +255,7 @@ RV.viewShakie = r => `
       <figure class="rc-scene" style="--halo:${halo(r)}"><div class="cupwrap">${cupSVG(r)}</div></figure>
       <header class="rc-title">
         <h1 class="recipe-title">${esc(r.nom)}</h1>
-        <p class="rc-sub">${esc(r.desc)}</p>
+        <p class="rc-sub">${esc(r.desc)}</p>${RV.occLine(occOf(r))}
       </header>
       ${RV.videoBlock(r)}
     </div>
@@ -291,6 +298,8 @@ RV.ckBody = r => {
   </section>
   </div>`;
 };
+// occasions de fête d'une recette (fiche)
+RV.occLine = occ => occ&&occ.length ? `<p class="rc-occ">${icon("sparkles",{size:15})}<span>${occ.map(k=>esc(FETES[k]?.label||k)).join(" · ")}</span></p>` : "";
 RV.credit = r => {
   const c=ckCredit(r).replace(/^📷\s*/,""); if(!c) return "";
   return `<figcaption class="rc-credit">${icon("camera",{size:14})}<span>${c}</span></figcaption>`;
@@ -305,7 +314,7 @@ RV.viewDish = r => {
               : `<figure class="rc-scene" style="--halo:${halo(r)}"><div class="cupwrap platewrap">${plateSVG(r)}</div></figure>`}
       <header class="rc-title">
         <h1 class="recipe-title">${esc(r.n)}</h1>
-        <p class="rc-sub">${sub}</p>
+        <p class="rc-sub">${sub}</p>${RV.occLine(r.occ)}
       </header>
       ${RV.videoBlock(r)}
     </div>

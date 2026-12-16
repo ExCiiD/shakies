@@ -2,7 +2,8 @@
    Vue Découvrir : une recette au hasard (gobelet animé, photo ou assiette)
    et le rail « Ça pourrait te plaire ».
    Styles : css/discover.css (+ css/illus.css pour le gobelet et l'assiette).
-   Clé localStorage propre à l'écran : discHint (l'astuce « touche le gobelet » a servi).
+   Clés localStorage propres à l'écran : discHint (l'astuce « touche le gobelet » a servi),
+   fetesHome ({y: année de la saison, on}) : pastille « Fêtes », visible du 1er décembre au 6 janvier, active d'office chaque saison.
    ============================================================ */
 const MOIS_COURT=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 const disc = { busy:false, lp:false, lpT:0, tipT:0 };
@@ -13,7 +14,7 @@ function discShakie(){
   const r=R.find(x=>x.id===state.randomId);
   return {
     r, id:r.id, title:r.nom, desc:r.desc,
-    kicker:"Au hasard",
+    kicker:fetesOn()&&isFete(r)?"Spécial fêtes":"Au hasard",
     meta:[TX[r.t].label, BASES[baseOf(r)].label],
     art:enter=>`<button class="cupwrap hero-cup" data-act="discReroll" aria-label="Un autre shakie">${cupSVG(r, enter)}</button>`,
     tapWhat:"le gobelet", cta:"Je le fais", other:"Un autre shakie",
@@ -30,7 +31,7 @@ function discDish(){
   return {
     r, id:r.id, title:ckShort(r.n),
     desc: ckSub(r.n) || `${r.mr}${r.op?", one pot":""} · ${plural(r.i.length,"ingrédient")}`,
-    kicker:"Au hasard"+(sub?" · "+sub:""),
+    kicker:(fetesOn()&&r.occ.length?"Spécial fêtes":"Au hasard")+(sub?" · "+sub:""),
     meta:[r.cu, ckTime(r.t)],
     art:enter=> photo
       ? `<button class="hero-photo${enter?" enter":""}" data-act="discReroll" aria-label="Un autre plat"><span class="ph-fb" style="background:${ckGrad(r)}">${r.emoji}</span><img src="${photo}" alt="${esc(ckShort(r.n))}" onerror="this.remove()"><span class="ph-credit">${icon("camera",{size:13})}${esc(credit)}</span></button>`
@@ -48,7 +49,7 @@ function discView(){
   const hint=!store.get("discHint",false);
   return `<div class="disc${state.side?"":" rail-closed"}">
     <article class="hero${enter?" enter":""}" style="--c0:${d.r.c[0]};--c1:${d.r.c[1]}" aria-labelledby="heroTitle">
-      <div class="hero-top"><span class="hero-kicker">${icon(chef?"utensils":"sparkles",{size:15})}${esc(d.kicker)}</span>${chef?"":seasonPill()}</div>
+      <div class="hero-top"><span class="hero-kicker">${icon(chef?"utensils":"sparkles",{size:15})}${esc(d.kicker)}</span><span class="hero-pills">${fetesPill(chef)}${chef?"":seasonPill()}</span></div>
       <div class="hero-body">
       <div class="hero-art">${d.art(enter)}</div>
       <div class="hero-info">
@@ -73,6 +74,13 @@ function seasonPill(){
   const n=on ? R.filter(inSeason).length : 0;
   return `<button class="season${on?" on":""}" data-act="seasonToggle" aria-pressed="${on}"
     title="Seulement les shakies aux fruits de saison (${MOIS[m]}, ${esc(reg)}) ou surgelés">${icon(on?"check":"leaf",{size:15,stroke:on?2.4:1.8})}<span>De saison · ${MOIS_COURT[m]}</span>${on?`<b class="num">${n}</b>`:""}</button>`;
+}
+// pastille « Fêtes » : seulement pendant la saison des fêtes (1er déc. – 6 janv.), même modèle que « De saison »
+function fetesPill(chef){
+  if(!fetesSeason()) return "";
+  const on=fetesOn(), n=on ? (chef ? ckData().filter(r=>r.occ.length).length : shakiePool().length) : 0;
+  return `<button class="season fetes${on?" on":""}" data-act="fetesToggle" aria-pressed="${on}"
+    title="Seulement les recettes de fête : Noël, réveillon, anniversaires, occasions spéciales">${icon(on?"check":"star",{size:15,stroke:on?2.4:1.8})}<span>Fêtes</span>${on?`<b class="num">${n}</b>`:""}</button>`;
 }
 // bouton + : un shakie peut être prévu plusieurs fois (compteur), un plat une fois (bascule)
 function discAddBtn(id){
@@ -124,6 +132,8 @@ ACTIONS.discOpen = el => { if(disc.lp){ disc.lp=false; return; } open(el.dataset
 ACTIONS.toggleSide = () => { state.side=!state.side; store.set("side",state.side); app.querySelector(".disc")?.classList.toggle("rail-closed",!state.side);
   const b=app.querySelector(".rail-toggle"); if(b){ const t=`${state.side?"Replier":"Déplier"} les suggestions`; b.setAttribute("aria-expanded",state.side); b.setAttribute("aria-label",t); b.title=t; } };
 ACTIONS.seasonToggle = () => { state.seasonOnly=!state.seasonOnly; store.set("seasonOnly",state.seasonOnly); state.enter=true; pickRandom(); render(); };
+ACTIONS.fetesToggle = () => { store.set("fetesHome",{y:fetesYear(), on:!fetesOn()}); state.enter=true;
+  state.univers==="chef" ? ckPickRandom() : pickRandom(); render(); };
 ACTIONS.discAdd = el => {
   const id=el.dataset.id, sh=Week.isShakie(id), name=el.closest(".hero")?.querySelector(".hero-title")?.textContent||"";
   const refresh=()=>{ const b=app.querySelector(".disc-add"); if(b && b.dataset.id===id) b.outerHTML=discAddBtn(id); renderTabs(); };

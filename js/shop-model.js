@@ -104,8 +104,6 @@ function generateWeek(N,budget,fixed=[]){
   return {plan:[], reduced:true};
 }
 const eur = v => v.toFixed(2).replace(".",",")+" €";
-function shopDefaults(){ return state.week || {n:3,budget:30,plan:null,cp:[],checked:[],reduced:false}; }
-const bLabel = b => b>=81 ? "Sans limite" : b+" €";
 
 /* ---------- Courses : plats de la semaine ---------- */
 const CK_RAYONS=["🥬 Fruits & légumes","🥩 Boucherie","🐟 Poissonnerie","🥛 Frais","🥫 Épicerie","🧂 Placard (vérifie que tu en as)"];
@@ -278,20 +276,123 @@ function pickDishes(fixed, extra){
   return plan;
 }
 
-// Export : "simple" = une ligne par article (pour une appli de courses), "detail" = rayons, quantités, prix, menu
+/* ============================================================
+   Semaine v2 : le menu, c'est state.pick (shakies) + state.ckPick (plats).
+   state.week (clé localStorage "week") ne garde plus que les réglages et l'état des courses :
+   { v:2, budget (€ ou null = sans limite), nSh, nCk, ckx:{id:n} (plat prévu n fois),
+     have:[clés] (déjà à la maison), cart:[clés] (dans le panier), need:[clés] (placard à racheter),
+     extra:[{id,nom,rayon}] (articles libres), store:bool (mode magasin) }
+   Les clés d'article sont celles de buildMerged (k), stables quand le menu change.
+   ============================================================ */
+const WEEK_BUDGETS = [20,30,40,60,80,null];
+const WEEK_MAX_CK = 10;
+const budgetLabel = b => b==null ? "Sans limite" : b+" €";
+
+// Ancien format (v3.0) : {n,budget,plan,cp,checked,fixed,cfixed,reduced,over} -> v2, sans perte
+function migrateWeek(old){
+  const w={v:2, budget:30, nSh:3, nCk:state.ckN??3, ckx:{}, have:[], cart:[], need:[], extra:[], store:false};
+  if(old && typeof old==="object"){
+    if(+old.budget) w.budget = +old.budget>=81 ? null : +old.budget;
+    if(Number.isFinite(+old.n)) w.nSh=Math.min(Week.MAX_SHAKIES, +old.n);
+    // le plan généré (choisis + hasard) rejoint le menu
+    const counts={}; (Array.isArray(old.plan)?old.plan:[]).forEach(id=>counts[id]=(counts[id]||0)+1);
+    for(const id in counts){
+      if(!R.some(r=>r.id===id)) continue;
+      while(Week.count(id)<counts[id] && state.pick.length<Week.MAX_SHAKIES) state.pick.push(id);
+    }
+    (Array.isArray(old.cp)?old.cp:[]).forEach(id=>{ if(!state.ckPick.includes(id) && ckGet(id)) state.ckPick.push(id); });
+    Week.save();
+    // anciennes cases cochées : on ne sait pas si c'était avant ou pendant les courses -> panier (décochable)
+    if(Array.isArray(old.checked)) w.cart=[...new Set(old.checked)];
+  }
+  return w;
+}
+function weekState(){
+  let w=state.week;
+  if(!w || w.v!==2){ w=state.week=migrateWeek(w); store.set("week",w); }
+  for(const f of ["have","cart","need","extra"]) if(!Array.isArray(w[f])) w[f]=[];
+  if(!w.ckx || typeof w.ckx!=="object") w.ckx={};
+  return w;
+}
+const saveWeek = () => store.set("week", state.week);
+// plats avec leurs répétitions (un plat prévu 2 fois compte double dans les courses)
+function weekDishes(){ const w=weekState(), out=[]; state.ckPick.forEach(id=>{ for(let i=0;i<(w.ckx[id]||1);i++) out.push(id); }); return out; }
+
+/* Courses calculées en direct depuis le menu */
+function weekLists(){
+  const w=weekState();
+  for(const id in w.ckx) if(!state.ckPick.includes(id)) delete w.ckx[id];
+  const L=buildMerged(state.pick, weekDishes());
+  w.extra.forEach(x=>L.items.push({k:"x:"+x.id, nom:x.nom, rayon:x.rayon, qty:"", cost:null, extra:true}));
+  // placard à racheter : passe dans la liste à acheter
+  L.items.forEach(i=>{ if(i.staple && w.need.includes(i.k)){ i.staple=false; i.needed=true; i.rayon=CK_RAYONS[4]; } });
+  // les états suivent l'article tant qu'il reste dans la liste
+  const keys=new Set(L.items.map(i=>i.k)); let pruned=false;
+  for(const f of ["have","cart","need"]){ const n=w[f].filter(k=>keys.has(k)); if(n.length!==w[f].length){ w[f]=n; pruned=true; } }
+  if(pruned) saveWeek();
+  const have=new Set(w.have), cart=new Set(w.cart);
+  const buy=L.items.filter(i=>!i.staple);
+  const toBuy=buy.filter(i=>!have.has(i.k));            // à acheter (panier compris)
+  const left=toBuy.filter(i=>!cart.has(i.k));            // reste à acheter
+  const sum=(arr,f)=>arr.reduce((s,i)=>s+(i[f]||0),0);
+  return { items:L.items, buy, toBuy, left,
+    inCart:toBuy.filter(i=>cart.has(i.k)), atHome:buy.filter(i=>have.has(i.k)), placard:L.items.filter(i=>i.staple),
+    total:L.total, lo:L.lo, hi:L.hi, leftCost:sum(left,"cost"), leftLo:sum(left,"lo"), leftHi:sum(left,"hi"),
+    unknown:buy.filter(i=>i.cost==null&&!i.extra).length };
+}
+// prix lisible : « ≈ 38 € » en mode précis, « 32 – 45 € » en mode moyen
+function priceSpan(v, lo, hi, {round=true}={}){
+  const f = x => round ? Math.round(x)+" €" : eur(x);
+  if(state.priceMode==="moyen" && hi-lo>0.5) return `${Math.round(lo)} – ${f(hi)}`;
+  return "≈ "+f(v);
+}
+
+/* Compléter au hasard : ne touche pas aux recettes déjà prévues, remplit les places libres
+   (plats d'abord, puis shakies avec le budget restant ; mêmes algorithmes qu'en v3.0). */
+function weekFill(nSh, nCk, budget){
+  const B = budget==null ? Infinity : budget, w=weekState();
+  const fixedSh=state.pick.slice(), fixedCk=state.ckPick.slice();
+  const ckCost = ids => buildMerged([], ids.flatMap(id=>Array(w.ckx[id]||1).fill(id))).total;
+  let cp = nCk>fixedCk.length ? pickDishes(fixedCk, nCk-fixedCk.length) : fixedCk;
+  let dishCost=ckCost(cp);
+  while(cp.length>fixedCk.length && dishCost>B){ cp=cp.slice(0,-1); dishCost=ckCost(cp); }
+  const N=Math.min(Week.MAX_SHAKIES, Math.max(nSh, fixedSh.length));
+  const g = N>fixedSh.length ? generateWeek(N, B-dishCost, fixedSh) : {plan:fixedSh, reduced:false};
+  return { pick:g.plan.length?g.plan:fixedSh, ckPick:cp,
+    addedSh:Math.max(0,g.plan.length-fixedSh.length), addedCk:cp.length-fixedCk.length,
+    short:(g.plan.length<N) || (cp.length<nCk) };
+}
+
+/* Changer : une autre recette du même genre, qui réutilise si possible les ingrédients du reste du menu */
+function weekSwap(id){
+  const pickTop = scored => { scored.sort((a,b)=>b[0]-a[0]); return scored.length ? scored[Math.floor(Math.random()*Math.min(4,scored.length))][1] : null; };
+  if(Week.isShakie(id)){
+    const cur=R.find(r=>r.id===id), keys=new Set(state.pick.filter(x=>x!==id).flatMap(x=>Object.keys(needFor(x))));
+    let cands=R.filter(r=>r.id!==id && !state.pick.includes(r.id) && r.t===cur.t);
+    if(cands.length<3) cands=R.filter(r=>r.id!==id && !state.pick.includes(r.id));
+    return pickTop(cands.map(r=>{ const ks=Object.keys(needFor(r.id)); return [ks.filter(k=>keys.has(k)).length*2 - ks.length*.4 + Math.random()*1.5, r.id]; }));
+  }
+  const cur=ckGet(id); if(!cur) return null;
+  const keys=new Set(state.ckPick.filter(x=>x!==id).flatMap(x=>(ckGet(x)?.i||[]).map(i=>ckNormItem(i[0]).toLowerCase())));
+  const cands=ckData().filter(r=>r.id!==id && !state.ckPick.includes(r.id) && r.grp===cur.grp);
+  return pickTop(cands.sort(()=>Math.random()-.5).slice(0,120).map(r=>{ const its=r.i.map(x=>ckNormItem(x[0]).toLowerCase());
+    return [its.filter(k=>keys.has(k)).length*2 - its.length*.3 + (r.sub===cur.sub?2:0) + (r.cu===cur.cu?.8:0) + Math.random()*1.5, r.id]; }));
+}
+
+/* Export : seulement ce qui est à acheter (jamais « déjà à la maison »).
+   onlyLeft : sans ce qui est déjà dans le panier. "simple" = une ligne par article ; "detail" = rayons, prix, menu. */
 function weekText(fmt=state.exFmt||"simple", onlyLeft=state.exLeft!==false){
-  const w=state.week; if(!w) return "";
-  const L=buildMerged(w.plan, w.cp), checked=w.checked||[];
-  const items=L.items.filter(i=>!(onlyLeft && checked.includes(i.k)));
-  if(fmt==="simple") return items.filter(i=>!i.staple).map(i=>i.qty?`${i.nom} (${i.qty})`:i.nom).join("\n");
-  const counts={}; w.plan.forEach(id=>counts[id]=(counts[id]||0)+1);
+  const S=weekLists(), items=onlyLeft?S.left:S.toBuy;
+  if(fmt==="simple") return items.map(i=>i.qty?`${i.nom} (${i.qty})`:i.nom).join("\n");
+  const w=weekState(), counts={}; state.pick.forEach(id=>counts[id]=(counts[id]||0)+1);
   const shop=ALL_RAYONS.filter(r=>r!==CK_RAYONS[5]).map(ray=>{ const its=items.filter(i=>i.rayon===ray); if(!its.length) return "";
     return `\n\n${ray}\n`+its.map(i=>`☐ ${i.nom}${i.qty?` — ${i.qty}`:""}${i.cost!=null?` (≈ ${eur(i.cost)})`:""}`).join("\n"); }).join("");
-  const pl=items.filter(i=>i.staple);
+  const cost=items.reduce((s,i)=>s+(i.cost||0),0), lo=items.reduce((s,i)=>s+(i.lo||0),0), hi=items.reduce((s,i)=>s+(i.hi||0),0);
   const menu=[...Object.keys(counts).map(id=>{const r=R.find(x=>x.id===id); return r?`• 🥤 ${r.nom}${counts[id]>1?" ×"+counts[id]:""}`:"";}),
-              ...(w.cp||[]).map(id=>`• 🍽️ ${ckShort(ckGet(id)?.n||"")}`)].filter(Boolean);
-  return `🛒 Courses de la semaine — ${w.plan.length+(w.cp||[]).length} recettes`+shop
-    +(pl.length?`\n\n🧂 À vérifier au placard\n`+pl.map(i=>"☐ "+i.nom).join("\n"):"")
-    +`\n\n💶 Total ≈ ${eur(L.total)}${state.priceMode==="moyen"?` (entre ${eur(L.lo)} et ${eur(L.hi)})`:""} · prix indicatifs, ${REGIONS[state.region].nom}`
-    +`\n\n🍽️ Au menu\n`+menu.join("\n");
+              ...state.ckPick.map(id=>{ const r=ckGet(id); return r?`• 🍽️ ${ckShort(r.n)}${(w.ckx[id]||1)>1?" ×"+w.ckx[id]:""}`:""; })].filter(Boolean);
+  const nRec=state.pick.length+state.ckPick.length;
+  return `🛒 Courses de la semaine — ${plural(items.length,"article")}`+(shop||"\n\nRien à acheter.")
+    +(S.placard.length?`\n\n🧂 À vérifier au placard\n`+S.placard.map(i=>"☐ "+i.nom).join("\n"):"")
+    +(cost?`\n\n💶 Total ≈ ${eur(cost)}${state.priceMode==="moyen"&&hi-lo>.5?` (entre ${eur(lo)} et ${eur(hi)})`:""} · prix indicatifs, ${REGIONS[state.region].nom}`:"")
+    +(nRec?`\n\n🍽️ Au menu\n`+menu.join("\n"):"");
 }

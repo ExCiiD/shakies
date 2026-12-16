@@ -177,3 +177,10 @@ body[data-view=week] main{max-width:760px}
   .wk-row,.wk-box,.wk-box .ic,.wk-bar i,.wk-chev{transition:none}
   .wk-swapped{animation:none}
 }
+/* « Nous sommes N » (nombre de personnes des plats) */
+.wk-ppl{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);background:var(--surf);border-radius:var(--r-card);box-shadow:var(--shadow-1);padding:10px 10px 10px 16px;margin:var(--sp4) 0 0}
+.wk-ppl-txt{min-width:0}
+.wk-ppl-txt b{display:block;font-size:var(--fs-md);font-weight:600}
+.wk-ppl-txt span{display:block;font-size:var(--fs-xs);color:var(--mut);line-height:1.4;margin-top:1px}
+.wk-ppl .wk-n{min-width:22px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.wk-link{font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:6px 0;margin:-6px 0;cursor:pointer}

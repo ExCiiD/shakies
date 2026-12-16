@@ -233,13 +233,16 @@ function toBase(base, pack, pcW, p){
 function packWord(e, n){ return e.w ? `${n} ${n>1?e.wp:e.w}` : `${n}`; }
 function regionPrice(rayon, prix){ const m=REGIONS[state.region]?.mult||{}; return prix*(m[rayon] ?? m[CK_RAYONS[3]] ?? 1); }
 
-// Liste fusionnée : shakies (catalogue Shakies) + plats (catalogue d'achat), un seul article par produit
-function buildMerged(shPlan, ckPlan){
+// Liste fusionnée : shakies (catalogue Shakies) + plats (catalogue d'achat), un seul article par produit.
+// pplOf(id) -> nombre de personnes pour ce plat (quantités mises à l'échelle par js/qty-engine.js) ; sans pplOf : recette d'origine
+function buildMerged(shPlan, ckPlan, pplOf){
   const catNeed={}, buy={}, placard={}, other={};
   (shPlan||[]).forEach(id=>{ const n=needFor(id); for(const k in n) catNeed[k]=(catNeed[k]||0)+n[k]; });
   (ckPlan||[]).forEach(id=>{ const r=ckGet(id); if(!r) return;
-    r.i.forEach(([item,q])=>{ const n=ckNormItem(item); if(!n || /^eau\b(?! de)/i.test(n)) return;
-      const p=ckParseQty(q), hit=buyHit(n);
+    const N = pplOf && typeof QTY!=="undefined" ? pplOf(id) : null;
+    r.i.forEach(([item,q],k)=>{ const n=ckNormItem(item); if(!n || /^eau\b(?! de)/i.test(n)) return;
+      let p=ckParseQty(q); const hit=buyHit(n);
+      if(p && N){ const f=QTY.shopFactor(r,k,N); if(f!==1) p={...p, v:p.v*f}; }
       if(!hit){ const k=n.toLowerCase(); (other[k]||(other[k]={nom:n,rayon:ckRayon(n)})); return; }
       if(hit[1]==="placard"){ placard[n.toLowerCase()]=n; return; }
       if(hit[1][0]==="="){ const k=hit[1].slice(1), c=CAT[k]; catNeed[k]=(catNeed[k]||0)+toBase(c[2]==="feuilles"?"pc":c[2], c[3], c[6]?c[6]:(c[2]==="pc"?null:150), p); return; }
@@ -316,13 +319,17 @@ function weekState(){
 }
 const saveWeek = () => store.set("week", state.week);
 // plats avec leurs répétitions (un plat prévu 2 fois compte double dans les courses)
+// nombre de personnes : réglage de la semaine (w.people, 4 par défaut), ou celui choisi pour un plat (w.ppl[id])
+const weekPeople = () => { const n=+weekState().people; return QTY.SIZES.includes(n) ? n : 4; };
+const dishPeople = id => { const w=weekState(), n=+(w.ppl||{})[id]; return QTY.SIZES.includes(n) ? n : weekPeople(); };
 function weekDishes(){ const w=weekState(), out=[]; state.ckPick.forEach(id=>{ for(let i=0;i<(w.ckx[id]||1);i++) out.push(id); }); return out; }
 
 /* Courses calculées en direct depuis le menu */
 function weekLists(){
   const w=weekState();
   for(const id in w.ckx) if(!state.ckPick.includes(id)) delete w.ckx[id];
-  const L=buildMerged(state.pick, weekDishes());
+  if(w.ppl) for(const id in w.ppl) if(!state.ckPick.includes(id)) delete w.ppl[id];
+  const L=buildMerged(state.pick, weekDishes(), dishPeople);
   w.extra.forEach(x=>L.items.push({k:"x:"+x.id, nom:x.nom, rayon:x.rayon, qty:"", cost:null, extra:true}));
   // placard à racheter : passe dans la liste à acheter
   L.items.forEach(i=>{ if(i.staple && w.need.includes(i.k)){ i.staple=false; i.needed=true; i.rayon=CK_RAYONS[4]; } });
@@ -352,7 +359,7 @@ function priceSpan(v, lo, hi, {round=true}={}){
 function weekFill(nSh, nCk, budget){
   const B = budget==null ? Infinity : budget, w=weekState();
   const fixedSh=state.pick.slice(), fixedCk=state.ckPick.slice();
-  const ckCost = ids => buildMerged([], ids.flatMap(id=>Array(w.ckx[id]||1).fill(id))).total;
+  const ckCost = ids => buildMerged([], ids.flatMap(id=>Array(w.ckx[id]||1).fill(id)), dishPeople).total;
   let cp = nCk>fixedCk.length ? pickDishes(fixedCk, nCk-fixedCk.length) : fixedCk;
   let dishCost=ckCost(cp);
   while(cp.length>fixedCk.length && dishCost>B){ cp=cp.slice(0,-1); dishCost=ckCost(cp); }
@@ -389,7 +396,7 @@ function weekText(fmt=state.exFmt||"simple", onlyLeft=state.exLeft!==false){
     return `\n\n${ray}\n`+its.map(i=>`☐ ${i.nom}${i.qty?` — ${i.qty}`:""}${i.cost!=null?` (≈ ${eur(i.cost)})`:""}`).join("\n"); }).join("");
   const cost=items.reduce((s,i)=>s+(i.cost||0),0), lo=items.reduce((s,i)=>s+(i.lo||0),0), hi=items.reduce((s,i)=>s+(i.hi||0),0);
   const menu=[...Object.keys(counts).map(id=>{const r=R.find(x=>x.id===id); return r?`• 🥤 ${r.nom}${counts[id]>1?" ×"+counts[id]:""}`:"";}),
-              ...state.ckPick.map(id=>{ const r=ckGet(id); return r?`• 🍽️ ${ckShort(r.n)}${(w.ckx[id]||1)>1?" ×"+w.ckx[id]:""}`:""; })].filter(Boolean);
+              ...state.ckPick.map(id=>{ const r=ckGet(id); return r?`• 🍽️ ${ckShort(r.n)} (pour ${dishPeople(id)})${(w.ckx[id]||1)>1?" ×"+w.ckx[id]:""}`:""; })].filter(Boolean);
   const nRec=state.pick.length+state.ckPick.length;
   return `🛒 Courses de la semaine — ${plural(items.length,"article")}`+(shop||"\n\nRien à acheter.")
     +(S.placard.length?`\n\n🧂 À vérifier au placard\n`+S.placard.map(i=>"☐ "+i.nom).join("\n"):"")

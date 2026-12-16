@@ -72,7 +72,16 @@ function buildList(plan){
   return {items,total,lo,hi,distinct};
 }
 const score = L => L.total + 1.3*L.distinct;
-function greedyRun(N, fixed=[]){
+// Les calculs longs (Compléter au hasard) sont des générateurs : chaque `yield` est un point où l'on peut
+// rendre la main au navigateur (weekFillAsync). Les versions synchrones les déroulent d'une traite (même résultat).
+function runSteps(gen){ let r; while(!(r=gen.next()).done); return r.value; }
+function yieldMain(){ return globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise(res=>setTimeout(res,0)); }
+async function runStepsAsync(gen, slice=12){
+  let r, t=performance.now();
+  while(!(r=gen.next()).done) if(performance.now()-t>slice){ await yieldMain(); t=performance.now(); }
+  return r.value;
+}
+function* greedyRunSteps(N, fixed=[]){
   const plan=[...fixed], count={};
   plan.forEach(id=>count[id]=(count[id]||0)+1);
   if(!plan.length){ const first=R[Math.floor(Math.random()*R.length)].id; plan.push(first); count[first]=1; }
@@ -86,12 +95,14 @@ function greedyRun(N, fixed=[]){
     opts.sort((a,b)=>a[0]-b[0]);
     const id=opts[Math.floor(Math.random()*Math.min(3,opts.length))][1];
     plan.push(id); count[id]=(count[id]||0)+1;
+    yield;
   }
   return plan;
 }
-function generateWeek(N,budget,fixed=[]){
+function greedyRun(N, fixed=[]){ return runSteps(greedyRunSteps(N, fixed)); }
+function* generateWeekSteps(N,budget,fixed=[]){
   if(fixed.length>=N) return {plan:fixed.slice(0,N), reduced:false, over:buildList(fixed).total>budget};
-  const runs=[]; for(let i=0;i<70;i++) runs.push(greedyRun(N,fixed));
+  const runs=[]; for(let i=0;i<70;i++) runs.push(yield* greedyRunSteps(N,fixed));
   for(let n=N;n>=Math.max(1,fixed.length);n--){
     const fits = runs.map(p=>p.slice(0,n)).map(p=>({p,L:buildList(p)})).filter(x=>x.L.total<=budget);
     if(fits.length){
@@ -99,10 +110,12 @@ function generateWeek(N,budget,fixed=[]){
       const pick=fits[Math.floor(Math.random()*Math.min(4,fits.length))];
       return {plan:pick.p, reduced:n<N};
     }
+    yield;
   }
   if(fixed.length) return {plan:fixed, reduced:true, over:true};
   return {plan:[], reduced:true};
 }
+function generateWeek(N,budget,fixed=[]){ return runSteps(generateWeekSteps(N,budget,fixed)); }
 const eur = v => v.toFixed(2).replace(".",",")+" €";
 
 /* ---------- Courses : plats de la semaine ---------- */
@@ -264,11 +277,18 @@ function buildMerged(shPlan, ckPlan, pplOf){
   return {items,total,lo,hi,count:items.filter(i=>!i.staple).length,unknown:items.filter(i=>!i.staple&&i.cost==null).length};
 }
 
-// Plats au hasard qui réutilisent les ingrédients déjà prévus
+// Rôle d'une recette Foodies dans le menu (groupes de CK_GROUPS, chefskiss.js) :
+// "main" = plat principal ; "side" = à côté (snack, entrée, accompagnement, sauce) ; "sweet" = sucré, boulangerie, pâtisserie
+const CK_ROLE = {plat:"main", snack:"side", accomp:"side", sauce:"side", sucre:"sweet", boulangerie:"sweet", patisserie:"sweet"};
+function ckRole(r){ return CK_ROLE[r?.grp] || "main"; }
+function isMainDish(id){ return ckRole(ckGet(id))==="main"; }
+function mainDishCount(ids=state.ckPick){ return ids.filter(isMainDish).length; }
+
+// Plats principaux au hasard qui réutilisent les ingrédients déjà prévus
 function pickDishes(fixed, extra){
-  const D=ckData(), plan=[...fixed], keys=new Set(plan.flatMap(id=>ckGet(id).i.map(x=>ckNormItem(x[0]).toLowerCase())));
+  const D=ckData(), plan=[...fixed], keys=new Set(plan.flatMap(id=>(ckGet(id)?.i||[]).map(x=>ckNormItem(x[0]).toLowerCase())));
   for(let n=0;n<extra;n++){
-    const cand=D.filter(r=>!plan.includes(r.id)&&(r.grp==="plat"||r.grp==="snack")).sort(()=>Math.random()-.5).slice(0,80)
+    const cand=D.filter(r=>!plan.includes(r.id)&&r.grp==="plat").sort(()=>Math.random()-.5).slice(0,80)
       .map(r=>{ const its=r.i.map(x=>ckNormItem(x[0]).toLowerCase()); const shared=its.filter(k=>keys.has(k)).length;
         return [shared*2 - its.length*.35 + (r.di==="Rapide/Facile"?1:0) + Math.random()*1.5, r]; })
       .sort((a,b)=>b[0]-a[0]);
@@ -324,15 +344,39 @@ const weekPeople = () => { const n=+weekState().people; return QTY.SIZES.include
 const dishPeople = id => { const w=weekState(), n=+(w.ppl||{})[id]; return QTY.SIZES.includes(n) ? n : weekPeople(); };
 function weekDishes(){ const w=weekState(), out=[]; state.ckPick.forEach(id=>{ for(let i=0;i<(w.ckx[id]||1);i++) out.push(id); }); return out; }
 
-/* Courses calculées en direct depuis le menu */
+/* Courses calculées en direct depuis le menu, mémorisées à deux étages :
+   - la fusion (buildMerged, le calcul coûteux) ne dépend que du menu et des réglages : une coche ne la relance pas ;
+   - le tri à acheter / panier / maison est refait seulement si have, cart, need ou extra changent.
+   Les recettes modifiées (éditeur) changent d'objet : on compare aussi les recettes du menu par référence. */
+let weekMergedMemo=null, weekListsMemo=null;
+const weekMenuKey = w => JSON.stringify([state.pick, state.ckPick, w.ckx, w.ppl||{}, w.people, state.region, state.priceMode, new Date().getMonth()]);
+const weekStateKey = w => JSON.stringify([w.have, w.cart, w.need, w.extra]);
+const sameRefs = (a, b) => a.length===b.length && a.every((x,i)=>x===b[i]);
+function weekMerged(w){
+  const key=weekMenuKey(w), refs=[ckData(), ...state.pick.map(id=>R.find(r=>r.id===id)), ...state.ckPick.map(ckGet)];
+  const m=weekMergedMemo;
+  if(m && m.key===key && sameRefs(m.refs,refs)) return m.val;
+  const val=buildMerged(state.pick, weekDishes(), dishPeople);
+  weekMergedMemo={key, refs, val};
+  return val;
+}
 function weekLists(){
   const w=weekState();
   for(const id in w.ckx) if(!state.ckPick.includes(id)) delete w.ckx[id];
   if(w.ppl) for(const id in w.ppl) if(!state.ckPick.includes(id)) delete w.ppl[id];
-  const L=buildMerged(state.pick, weekDishes(), dishPeople);
+  const M=weekMerged(w), m=weekListsMemo;
+  if(m && m.merged===M && m.key===weekStateKey(w)) return m.val;
+  const val=computeWeekLists(w, M);
+  // le calcul peut élaguer have/cart/need : la clé mémorisée est celle de l'état après élagage
+  weekListsMemo={merged:M, key:weekStateKey(w), val};
+  return val;
+}
+function computeWeekLists(w, M=buildMerged(state.pick, weekDishes(), dishPeople)){
+  // copie : la fusion mémorisée n'est jamais modifiée
+  const L={...M, items:M.items.slice()};
   w.extra.forEach(x=>L.items.push({k:"x:"+x.id, nom:x.nom, rayon:x.rayon, qty:"", cost:null, extra:true}));
   // placard à racheter : passe dans la liste à acheter
-  L.items.forEach(i=>{ if(i.staple && w.need.includes(i.k)){ i.staple=false; i.needed=true; i.rayon=CK_RAYONS[4]; } });
+  L.items=L.items.map(i=>i.staple && w.need.includes(i.k) ? {...i, staple:false, needed:true, rayon:CK_RAYONS[4]} : i);
   // les états suivent l'article tant qu'il reste dans la liste
   const keys=new Set(L.items.map(i=>i.k)); let pruned=false;
   for(const f of ["have","cart","need"]){ const n=w[f].filter(k=>keys.has(k)); if(n.length!==w[f].length){ w[f]=n; pruned=true; } }
@@ -355,20 +399,26 @@ function priceSpan(v, lo, hi, {round=true}={}){
 }
 
 /* Compléter au hasard : ne touche pas aux recettes déjà prévues, remplit les places libres
-   (plats d'abord, puis shakies avec le budget restant ; mêmes algorithmes qu'en v3.0). */
-function weekFill(nSh, nCk, budget){
+   (plats d'abord, puis shakies avec le budget restant ; mêmes algorithmes qu'en v3.0).
+   nCk = nombre de plats principaux voulus : les sauces, accompagnements, snacks et desserts déjà au menu
+   ne prennent pas de place, et le hasard n'ajoute que des plats principaux.
+   weekFill : synchrone (≈ 1 s pour 12 shakies) ; weekFillAsync : même calcul, rend la main au navigateur toutes les ~12 ms. */
+function* weekFillSteps(nSh, nCk, budget){
   const B = budget==null ? Infinity : budget, w=weekState();
-  const fixedSh=state.pick.slice(), fixedCk=state.ckPick.slice();
+  const fixedSh=state.pick.slice(), fixedCk=state.ckPick.slice(), mains=mainDishCount(fixedCk);
   const ckCost = ids => buildMerged([], ids.flatMap(id=>Array(w.ckx[id]||1).fill(id)), dishPeople).total;
-  let cp = nCk>fixedCk.length ? pickDishes(fixedCk, nCk-fixedCk.length) : fixedCk;
+  let cp = nCk>mains ? pickDishes(fixedCk, nCk-mains) : fixedCk;
   let dishCost=ckCost(cp);
   while(cp.length>fixedCk.length && dishCost>B){ cp=cp.slice(0,-1); dishCost=ckCost(cp); }
+  yield;
   const N=Math.min(Week.MAX_SHAKIES, Math.max(nSh, fixedSh.length));
-  const g = N>fixedSh.length ? generateWeek(N, B-dishCost, fixedSh) : {plan:fixedSh, reduced:false};
+  const g = N>fixedSh.length ? yield* generateWeekSteps(N, B-dishCost, fixedSh) : {plan:fixedSh, reduced:false};
   return { pick:g.plan.length?g.plan:fixedSh, ckPick:cp,
     addedSh:Math.max(0,g.plan.length-fixedSh.length), addedCk:cp.length-fixedCk.length,
-    short:(g.plan.length<N) || (cp.length<nCk) };
+    short:(g.plan.length<N) || (mainDishCount(cp)<nCk) };
 }
+function weekFill(nSh, nCk, budget){ return runSteps(weekFillSteps(nSh, nCk, budget)); }
+function weekFillAsync(nSh, nCk, budget){ return runStepsAsync(weekFillSteps(nSh, nCk, budget)); }
 
 /* Changer : une autre recette du même genre, qui réutilise si possible les ingrédients du reste du menu */
 function weekSwap(id){

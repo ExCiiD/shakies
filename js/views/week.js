@@ -16,6 +16,16 @@ const wkReduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wkSnap = () => ({pick:state.pick.slice(), ckPick:state.ckPick.slice(), ckx:{...weekState().ckx}});
 function wkRestore(s){ state.pick=s.pick; state.ckPick=s.ckPick; weekState().ckx=s.ckx; Week.save(); saveWeek(); keepY(render); }
 
+/* Compteurs : on compte des recettes (un shakie prévu 3 fois = 1 recette), les répétitions à part.
+   Le badge de l'onglet (Week.total, js/core.js) compte de la même façon. */
+function wkCounts(){
+  const w=weekState(), sh=new Set(state.pick).size, ck=state.ckPick.length;
+  const ckTimes=state.ckPick.reduce((s,id)=>s+(w.ckx[id]||1),0);
+  return {sh, shTimes:state.pick.length, ck, ckTimes, rec:sh+ck, times:state.pick.length+ckTimes};
+}
+// « 2 recettes, 3 fois » quand il y a des répétitions, sinon « 2 »
+const wkCountLabel = (rec, times, word=false) => times>rec ? `${plural(rec,"recette")}, ${times} fois` : (word?plural(rec,"recette"):String(rec));
+
 /* ---------- Menu ---------- */
 function wkThumb(r, sh){
   return sh ? `<span class="wk-thumb" style="background:${grad(r)}">${r.emoji}</span>`
@@ -52,10 +62,15 @@ function wkMenu(){
   if(!nSh && !nCk) return UI.empty({icon:"calendar", title:"Rien de prévu pour l'instant",
     text:"Ajoute des recettes depuis leur fiche, ou laisse le hasard composer un menu qui réutilise les mêmes ingrédients.",
     action:`<div class="wk-empty-acts">${UI.button("Compléter au hasard",{act:"wkFill",icon:"dice"})}${UI.button("Choisir des recettes",{act:"wkPicker",icon:"plus",variant:"secondary"})}</div>`});
-  return (nSh?UI.group(Object.keys(pc).map(id=>wkMenuRow(id,pc[id],true)).join(""),{title:`Shakies · ${nSh}`, cls:"wk-menu"}):"")
-    + (nCk?wkPeopleRow()+UI.group(state.ckPick.map(id=>wkMenuRow(id,w.ckx[id]||1,false)).join(""),{title:`Plats · ${nCk}`, cls:"wk-menu"}):"")
+  // Foodies : plats principaux, puis « À côté » (snacks, accompagnements, sauces), puis le sucré ; l'ordre d'ajout est gardé dans chaque groupe
+  const ckGroup = (role, title) => { const ids=state.ckPick.filter(id=>ckRole(ckGet(id))===role); if(!ids.length) return "";
+    const times=ids.reduce((s,id)=>s+(w.ckx[id]||1),0);
+    return UI.group(ids.map(id=>wkMenuRow(id,w.ckx[id]||1,false)).join(""),{title:`${title} <span>· ${wkCountLabel(ids.length,times)}</span>`, cls:"wk-menu"}); };
+  return (nSh?UI.group(Object.keys(pc).map(id=>wkMenuRow(id,pc[id],true)).join(""),{title:`Shakies <span>· ${wkCountLabel(Object.keys(pc).length,nSh)}</span>`, cls:"wk-menu"}):"")
+    + (nCk?wkPeopleRow()+ckGroup("main","Plats")+ckGroup("side","À côté")+ckGroup("sweet","Desserts & boulangerie"):"")
     + `<div class="wk-menu-acts">${UI.button("Ajouter une recette",{act:"wkPicker",icon:"plus",variant:"secondary"})}${UI.button("Compléter au hasard",{act:"wkFill",icon:"dice",variant:"secondary"})}</div>`
-    + `<p class="wk-foot">${icon("swap",{size:16})}<span>« Changer » propose une recette du même genre, qui réutilise ce que tu achètes déjà.</span></p>`;
+    + `<p class="wk-foot">${icon("swap",{size:16})}<span>« Changer » propose une recette du même genre (un plat pour un plat, une sauce pour une sauce), qui réutilise ce que tu achètes déjà.</span></p>`
+    + `<div class="wk-new">${UI.button("Nouvelle semaine",{act:"wkNewWeek",icon:"refresh",variant:"ghost",size:"sm"})}<span>Vide le menu et décoche les courses. Tes réglages restent.</span></div>`;
 }
 
 /* ---------- Courses ---------- */
@@ -71,10 +86,12 @@ function wkSub(i){
 }
 // st : "" (à acheter) | "have" (à la maison) | "cart" (dans le panier)
 function wkItem(i, st, act){
-  const on=!!st, boxIc = st==="have" ? "home" : "check";
-  const label = act==="wkHave" ? (st?"Remettre dans la liste":"Déjà à la maison") : (st?"Ressortir du panier":"Mettre dans le panier");
+  // deux cases différentes : maison (carré arrondi, maison en filigrane) avant les courses ; rond + coche pour le panier
+  const home = act==="wkHave", boxIc = home ? "home" : "check";
+  const on=!!st;
+  const label = home ? (st?"Remettre dans la liste":"Déjà à la maison") : (st?"Ressortir du panier":"Mettre dans le panier");
   return `<li class="wk-row${on?" is-"+st:""}" role="checkbox" aria-checked="${on}" tabindex="0" data-act="${act}" data-id="${esc(i.k)}" title="${label}">
-    <span class="wk-box">${icon(boxIc,{size:16,stroke:2.4})}</span>
+    <span class="wk-box${home?" wk-box-home":""}">${icon(boxIc,{size:16,stroke:2.4})}</span>
     <span class="wk-main"><span class="wk-name">${esc(i.nom)}</span>${wkSub(i)?`<span class="wk-sub">${wkSub(i)}</span>`:""}</span>
     ${wkPrice(i)}
     ${i.extra?`<button class="wk-del" data-act="wkExtraDel" data-id="${esc(i.k)}" aria-label="Supprimer ${esc(i.nom)}">${icon("close",{size:16})}</button>`:""}
@@ -127,7 +144,7 @@ function wkCourses(S){
   return mode + `<div class="wk-progress" role="status" aria-live="polite">
       <div class="wk-prog-top"><span><b>${x}</b> sur ${n} dans le panier</span>${UI.button("Terminer",{act:"wkMode",id:"plan",variant:"secondary",size:"sm"})}</div>
       <div class="wk-bar"><i style="width:${pct}%"></i></div></div>`
-    + (S.left.length ? `<div class="wk-store">${wkRayons(S.left,"wkCart")}</div>`
+    + (S.left.length ? `<p class="wk-hint wk-hint-store">${icon("check",{size:18,stroke:2.4})}<span>Touche un article quand il est dans ton panier.</span></p><div class="wk-store">${wkRayons(S.left,"wkCart")}</div>`
        : `<div class="wk-done">${icon("check",{size:30,stroke:2.4})}<p class="wk-done-t">Tout est dans le panier</p>
           <p>Bonnes courses. Les cases restent cochées jusqu'à ce que tu réinitialises la liste.</p>${UI.button("Terminer les courses",{act:"wkMode",id:"plan"})}</div>`)
     + wkAddForm()
@@ -138,9 +155,9 @@ function wkCourses(S){
 
 /* ---------- vue ---------- */
 function wkView(){
-  const w=weekState(), S=weekLists(), nRec=state.pick.length+state.ckPick.length;
+  const w=weekState(), S=weekLists(), C=wkCounts(), nRec=C.rec;
   const seg = WK.seg==="courses" ? "courses" : "menu";
-  const sub = nRec ? `${plural(nRec,"recette")} · ${priceSpan(S.total,S.lo,S.hi)} · ${REGIONS[state.region].nom}` : REGIONS[state.region].nom;
+  const sub = nRec ? `${wkCountLabel(nRec,C.times,true)} · ${priceSpan(S.total,S.lo,S.hi)} · ${REGIONS[state.region].nom}` : REGIONS[state.region].nom;
   let bar="";
   if(seg==="menu" && nRec)
     bar=UI.actionBar(`<div class="wk-sum"><b>${priceSpan(S.total,S.lo,S.hi)}</b><span>${plural(S.left.length,"article")} à acheter</span></div>${UI.button("Voir les courses",{act:"wkSeg",id:"courses",icon:"basket"})}`);
@@ -182,6 +199,8 @@ const wkInStore = () => state.view==="week" && WK.seg==="courses" && !!state.wee
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && wkInStore()) wkLock(true); });
 // on quitte la Semaine (onglet, fiche, retour) : on rend l'écran et on enlève la classe du mode magasin
 document.addEventListener("click",()=>setTimeout(()=>{ if(!wkInStore()){ wkLock(false); if(state.view!=="week") document.body.classList.remove("wk-storemode"); } },0));
+// feuille Partager : « Autres options » reste ouvert d'un changement de format à l'autre (toggle ne remonte pas : capture)
+document.addEventListener("toggle",e=>{ if(e.target.classList?.contains("wk-exmore")) WK.exOpen=e.target.open; },true);
 
 /* ---------- feuilles ---------- */
 function wkSheetRefresh(html){ const b=$("#sheets .sheet-body"); if(b) b.innerHTML=html; }
@@ -204,13 +223,13 @@ function wkSettingsHTML(){
 
 // Compléter au hasard
 function wkFillHTML(){
-  const f=WK.fill, nSh=state.pick.length, nCk=state.ckPick.length;
+  const f=WK.fill, nSh=state.pick.length, nCk=mainDishCount();
   const free=(f.nSh-nSh)+(f.nCk-nCk);
   const cur=weekLists().total;
   const step=(key,label,val,min,max)=>`<div class="wk-fill-row"><span class="wk-fill-l">${label}<small>${min?`dont ${min} déjà prévu${min>1?"s":""}`:"aucun prévu"}</small></span>
     <div class="wk-step">${UI.iconButton("minus",`${label} : moins`,{act:"wkFillStep",id:key+":-1",attrs:val<=min?"disabled":""})}<span class="wk-n">${val}</span>${UI.iconButton("plus",`${label} : plus`,{act:"wkFillStep",id:key+":1",attrs:val>=max?"disabled":""})}</div></div>`;
   return `<p class="wk-set-p">Tes recettes restent en place. Le hasard remplit les places libres avec des recettes qui partagent les mêmes ingrédients.</p>
-    <div class="group-body wk-fill">${step("nSh","Shakies",f.nSh,nSh,Week.MAX_SHAKIES)}${step("nCk","Plats",f.nCk,nCk,WEEK_MAX_CK)}</div>
+    <div class="group-body wk-fill">${step("nSh","Shakies",f.nSh,nSh,Week.MAX_SHAKIES)}${step("nCk","Plats principaux",f.nCk,nCk,WEEK_MAX_CK)}</div>
     <h3 class="wk-set-h">Budget de la semaine</h3>
     <div class="chips wrap wk-budgets">${WEEK_BUDGETS.map(b=>UI.chip(budgetLabel(b),{on:f.budget===b,act:"wkFillBudget",id:String(b)})).join("")}</div>
     <p class="wk-set-note">${nSh+nCk?`Le menu actuel coûte ${priceSpan(cur,cur,cur)}. `:""}Si le budget est trop juste, on ajoute moins de recettes.</p>
@@ -221,20 +240,50 @@ function wkFillHTML(){
 function wkPickRow(r, sh){
   const id=r.id, n=sh?Week.count(id):(state.ckPick.includes(id)?1:0);
   const name=sh?r.nom:ckShort(r.n), meta=sh?(TX[r.t]?.label||""):`${r.cu} · ${ckTime(r.t)}`;
-  const s=(sh?r.nom+" "+r.ing.map(i=>i[2]).join(" "):r.n+" "+r.cu+" "+r.ingTxt).toLowerCase();
-  return `<button class="wk-prow${n?" is-in":""}" data-act="wkPickAdd" data-id="${esc(id)}" data-s="${esc(s)}" aria-label="${esc(name)}${n?` (${sh?"×"+n:"au menu"})`:""}">
+  return `<button class="wk-prow${n?" is-in":""}" data-act="wkPickAdd" data-id="${esc(id)}" aria-label="${esc(name)}${n?` (${sh?"×"+n:"au menu"})`:""}">
     ${wkThumb(r,sh)}<span class="wk-main"><span class="wk-name">${esc(name)}</span><span class="wk-sub">${esc(meta)}</span></span>
     <span class="wk-pbadge">${n?(sh?"× "+n:icon("check",{size:16,stroke:2.4})):icon("plus",{size:16,stroke:2.2})}</span></button>`;
+}
+// ~650 recettes : on n'en dessine que WK_PAGE à la fois, la suite arrive au défilement (IntersectionObserver).
+// La recherche filtre toujours toute la liste (texte précalculé), puis dessine les premiers résultats.
+const WK_PAGE=40;
+const wkPickText = (r, sh) => (sh?r.nom+" "+r.ing.map(i=>i[2]).join(" "):r.n+" "+r.cu+" "+r.ingTxt).toLowerCase();
+function wkPickItems(){
+  const sh=WK.ptab==="sh", base=sh?R:ckData(), n=base.length;
+  if(!WK.pall || WK.pall.base!==base || WK.pall.n!==n || WK.pall.sh!==sh)
+    WK.pall={base, n, sh, all:(sh?base:base.filter(r=>r.grp!=="sauce")).map(r=>({r, s:wkPickText(r,sh)}))};
+  const q=WK.pq.trim().toLowerCase();
+  return q ? WK.pall.all.filter(x=>x.s.includes(q)) : WK.pall.all;
+}
+function wkPickRows(from){
+  const sh=WK.ptab==="sh", list=wkPickItems(), end=Math.min(list.length, from+WK_PAGE);
+  WK.pshown=end;
+  const rows=list.slice(from,end).map(x=>wkPickRow(x.r,sh)).join("");
+  return rows + (end<list.length ? `<div class="wk-pmore" aria-hidden="true"></div>` : "");
 }
 function wkPickerHTML(){
   const sh=WK.ptab==="sh";
   return `<div class="wk-pick-head">${UI.segmented([["sh","Shakies"],["ck","Plats"]], WK.ptab, "wkPtab")}
     <label class="search">${icon("search",{size:18})}<input type="search" data-input="wkPickSearch" placeholder="Chercher ${sh?"un shakie":"un plat"}…" value="${esc(WK.pq)}" aria-label="Chercher"></label></div>
-    <div class="wk-plist">${sh?R.map(r=>wkPickRow(r,true)).join(""):ckData().filter(r=>r.grp!=="sauce").map(r=>wkPickRow(r,false)).join("")}</div>`;
+    <div class="wk-plist">${wkPickRows(0)}</div>
+    <p class="wk-pnone" hidden>Aucune recette ne correspond.</p>`;
+}
+function wkPickObserve(){
+  WK.pio?.disconnect();
+  const more=$("#sheets .wk-pmore"), root=$("#sheets .sheet");
+  if(!more) return;
+  if(!("IntersectionObserver" in window)){ more.outerHTML=wkPickRows(WK.pshown); return wkPickObserve(); }
+  WK.pio=new IntersectionObserver(es=>{ if(!es.some(e=>e.isIntersecting)) return;
+    WK.pio.disconnect(); const m=$("#sheets .wk-pmore"); if(!m) return;
+    m.insertAdjacentHTML("beforebegin", wkPickRows(WK.pshown)); m.remove(); wkPickObserve();
+  },{root, rootMargin:"0px 0px 600px 0px"});
+  WK.pio.observe(more);
 }
 function wkPickFilter(){
-  const q=WK.pq.trim().toLowerCase();
-  $$("#sheets .wk-prow").forEach(b=>b.hidden = !!q && !b.dataset.s.includes(q));
+  const list=$("#sheets .wk-plist"); if(!list) return;
+  list.innerHTML=wkPickRows(0);
+  const none=$("#sheets .wk-pnone"); if(none) none.hidden=!!list.children.length;
+  wkPickObserve();
 }
 
 // Export
@@ -248,11 +297,14 @@ function wkExportHTML(){
       : "Par rayon, avec quantités, prix et le menu de la semaine. Pratique pour un message."}</p>
     <label class="wk-check-l"><input type="checkbox" data-change="wkExLeft"${left?" checked":""}> Sans ce qui est déjà dans le panier</label>
     <p class="wk-set-note">Ce que tu as déjà à la maison n'est jamais exporté.</p>
-    <div class="wk-exgrid">
-      ${canShare?`<button data-act="wkEx" data-id="share" class="wk-exmain">${icon("share",{size:20})}<span>Partager…<small>Messenger, WhatsApp, appli de courses…</small></span></button>`:""}
-      ${b("messenger","Messenger","message")}${b("whatsapp","WhatsApp","message")}${b("sms","SMS","phone")}
-      ${b("mail","E-mail","mail")}${b("copy","Copier","copy")}${b("file","Fichier .txt","download")}
-    </div>
+    ${canShare?`<button data-act="wkEx" data-id="share" class="wk-exmain">${icon("share",{size:22})}<span>Partager…<small>Messenger, WhatsApp, appli de courses…</small></span></button>`:""}
+    <details class="wk-exmore"${canShare&&!WK.exOpen?"":" open"}>
+      <summary><span>Autres options</span>${icon("chevron-down",{size:18,cls:"wk-chev"})}</summary>
+      <div class="wk-exgrid">
+        ${b("messenger","Messenger","message")}${b("whatsapp","WhatsApp","message")}${b("sms","SMS","phone")}
+        ${b("mail","E-mail","mail")}${b("copy","Copier","copy")}${b("file","Fichier .txt","download")}
+      </div>
+    </details>
     <pre class="wk-pre">${esc(txt||"Rien à exporter : tout est déjà acheté ou à la maison.")}</pre>`;
 }
 async function copyText(txt){
@@ -331,9 +383,10 @@ ACTIONS.wkSwap = el => {
 };
 ACTIONS.wkPicker = () => {
   WK.ptab = WK.ptab || (state.univers==="chef"?"ck":"sh"); WK.pq="";
-  openSheet(wkPickerHTML(),{title:"Ajouter au menu", cls:"wk-sheet wk-sheet-pick"});
+  openSheet(wkPickerHTML(),{title:"Ajouter au menu", cls:"wk-sheet wk-sheet-pick", onClose:()=>WK.pio?.disconnect()});
+  wkPickObserve();
 };
-ACTIONS.wkPtab = el => { WK.ptab=el.dataset.id; WK.pq=""; wkSheetRefresh(wkPickerHTML()); $("#sheets .sheet").scrollTop=0; };
+ACTIONS.wkPtab = el => { WK.ptab=el.dataset.id; WK.pq=""; wkSheetRefresh(wkPickerHTML()); $("#sheets .sheet").scrollTop=0; wkPickObserve(); };
 ACTIONS.wkPickSearch = el => { WK.pq=el.value; wkPickFilter(); };
 ACTIONS.wkPickAdd = el => {
   const id=el.dataset.id, sh=Week.isShakie(id);
@@ -347,27 +400,51 @@ ACTIONS.wkPickAdd = el => {
 
 // Compléter au hasard
 ACTIONS.wkFill = () => {
-  const w=weekState();
+  const w=weekState(), nCk=mainDishCount(), cur=weekLists().total;
+  // budget : celui de la dernière fois (30 € au départ), mais jamais en dessous de ce que coûte déjà le menu
+  let budget = w.budget===undefined ? 30 : w.budget;
+  if(budget!=null && cur>=budget) budget = WEEK_BUDGETS.find(b=>b==null || b>cur);
   WK.fill={ nSh:Math.min(Week.MAX_SHAKIES,Math.max(state.pick.length, w.nSh??3)),
-    nCk:Math.min(WEEK_MAX_CK,Math.max(state.ckPick.length, w.nCk??3)), budget:w.budget===undefined?30:w.budget };
-  if(WK.fill.nSh+WK.fill.nCk===state.pick.length+state.ckPick.length){
+    nCk:Math.min(WEEK_MAX_CK,Math.max(nCk, w.nCk??3)), budget };
+  if(WK.fill.nSh+WK.fill.nCk===state.pick.length+nCk){
     if(WK.fill.nSh<Week.MAX_SHAKIES) WK.fill.nSh++; else if(WK.fill.nCk<WEEK_MAX_CK) WK.fill.nCk++; }
   openSheet(wkFillHTML(),{title:"Compléter au hasard", cls:"wk-sheet"});
 };
 ACTIONS.wkFillStep = el => { const [k,d]=el.dataset.id.split(":"); WK.fill[k]+=+d; wkSheetRefresh(wkFillHTML()); };
 ACTIONS.wkFillBudget = el => { WK.fill.budget = el.dataset.id==="null" ? null : +el.dataset.id; wkSheetRefresh(wkFillHTML()); };
-ACTIONS.wkFillGo = el => {
-  el.disabled=true; const sp=el.querySelector("span"); if(sp) sp.textContent="Je cherche…";
-  setTimeout(()=>{
-    const f=WK.fill, w=weekState(), snap=wkSnap();
-    w.nSh=f.nSh; w.nCk=f.nCk; w.budget=f.budget; state.ckN=f.nCk; store.set("ckN",f.nCk);
-    const res=weekFill(f.nSh,f.nCk,f.budget);
-    state.pick=res.pick; state.ckPick=res.ckPick; Week.save(); saveWeek();
-    closeSheet(); WK.seg="menu"; store.set("wkSeg","menu"); keepY(render);
-    const added=res.addedSh+res.addedCk;
-    if(!added) toast(`Le budget de ${budgetLabel(f.budget)} est déjà atteint : rien n'a été ajouté.`);
-    else toast(`${plural(added,"recette ajoutée","recettes ajoutées")}${res.short?", le budget ne permettait pas plus":""}`,{action:"Annuler", onAction:()=>wkRestore(snap)});
-  },30);
+// le calcul (jusqu'à ~1 s) rend la main au navigateur toutes les ~12 ms : l'écran reste réactif pendant la recherche
+ACTIONS.wkFillGo = async el => {
+  if(WK.busy) return;
+  WK.busy=true; el.disabled=true; el.setAttribute("aria-busy","true");
+  const sp=el.querySelector("span"); if(sp) sp.textContent="Je cherche…";
+  const f={...WK.fill}, w=weekState(), snap=wkSnap(), before=JSON.stringify([state.pick,state.ckPick]);
+  let res;
+  try{ res=await weekFillAsync(f.nSh,f.nCk,f.budget); }
+  finally{ WK.busy=false; }
+  // le menu a changé pendant la recherche (autre onglet, fiche…) : on ne l'écrase pas
+  if(JSON.stringify([state.pick,state.ckPick])!==before){ if(el.isConnected){ el.disabled=false; if(sp) sp.textContent="Réessayer"; } return toast("Le menu a changé pendant la recherche : réessaie."); }
+  w.nSh=f.nSh; w.nCk=f.nCk; w.budget=f.budget; state.ckN=f.nCk; store.set("ckN",f.nCk);
+  state.pick=res.pick; state.ckPick=res.ckPick; Week.save(); saveWeek();
+  if(el.isConnected) closeSheet();
+  WK.seg="menu"; store.set("wkSeg","menu");
+  if(state.view==="week") keepY(render); else renderTabs();
+  const added=res.addedSh+res.addedCk;
+  if(!added) toast(`Le budget de ${budgetLabel(f.budget)} est déjà atteint : rien n'a été ajouté.`);
+  else toast(`${plural(added,"recette ajoutée","recettes ajoutées")}${res.short?", le budget ne permettait pas plus":""}`,{action:"Annuler", onAction:()=>wkRestore(snap)});
+};
+
+// Nouvelle semaine : vide le menu et décoche les courses. Gardés : nombre de personnes, région, prix, budget,
+// et les articles ajoutés à la main (souvent des achats récurrents ; on les supprime un par un si besoin). Annuler via le toast.
+ACTIONS.wkNewWeek = () => {
+  const w=weekState();
+  const snap={pick:state.pick.slice(), ckPick:state.ckPick.slice(), ckx:{...w.ckx}, ppl:{...(w.ppl||{})},
+    have:w.have.slice(), cart:w.cart.slice(), need:w.need.slice(), store:!!w.store};
+  state.pick=[]; state.ckPick=[]; w.ckx={}; w.ppl={}; w.have=[]; w.cart=[]; w.need=[]; w.store=false;
+  Week.save(); saveWeek(); WK.seg="menu"; store.set("wkSeg","menu"); render(); window.scrollTo({top:0});
+  toast("Nouvelle semaine : menu vidé, courses décochées", {action:"Annuler", ms:7000, onAction:()=>{
+    const w2=weekState(); state.pick=snap.pick; state.ckPick=snap.ckPick;
+    Object.assign(w2,{ckx:snap.ckx, ppl:snap.ppl, have:snap.have, cart:snap.cart, need:snap.need, store:snap.store});
+    Week.save(); saveWeek(); render(); }});
 };
 
 /* ---------- actions : courses ---------- */
@@ -387,7 +464,7 @@ function wkToggle(el, field){
   saveWeek();
   if(on && field==="cart" && navigator.userActivation?.isActive) navigator.vibrate?.(8);
   el.classList.toggle("is-"+field, on); el.setAttribute("aria-checked", on);
-  const box=el.querySelector(".wk-box"); if(box) box.innerHTML=icon(field==="have"&&on?"home":"check",{size:16,stroke:2.4});
+  const box=el.querySelector(".wk-box"); if(box) box.innerHTML=icon(field==="have"?"home":"check",{size:16,stroke:2.4});
   wkSettle(el);
 }
 ACTIONS.wkHave = el => wkToggle(el,"have");

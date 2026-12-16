@@ -113,6 +113,7 @@
 .rc-dur::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:max(100%,var(--tap));transform:translateY(-50%)}
 .rc-dur .ic{width:15px;height:15px;align-self:center}
 .rc-dur:active{transform:scale(.94)}
+.rc-dur-w{white-space:nowrap}
 /* étapes du shakie */
 .rc-steps{list-style:none;counter-reset:st;margin:0;padding:4px var(--sp4);background:var(--surf);border-radius:var(--r-card);box-shadow:var(--shadow-1)}
 .rc-steps li{counter-increment:st;position:relative;padding:11px 0 11px 38px;font-size:var(--fs-md);line-height:1.5}

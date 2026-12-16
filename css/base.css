@@ -26,13 +26,15 @@ main{padding:0 var(--gutter) calc(var(--nav-h) + env(safe-area-inset-bottom) + v
 body.has-actionbar main{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 96px)}
 
 .top{position:sticky;top:0;z-index:20;height:calc(var(--top-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(var(--gutter) - 6px) 0;
-  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--sp2);
+  display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,auto) minmax(min-content,1fr);align-items:center;gap:var(--sp2);
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);
   border-bottom:1px solid transparent;transition:border-color var(--dur-2) var(--ease)}
 .top.scrolled{border-bottom-color:var(--line)}
 .top-l{grid-column:1;display:flex;align-items:center;min-width:0}
 /* placement explicite : même si le titre est masqué, les actions restent dans la dernière colonne */
-.top-r{grid-column:-2 / -1;display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.top-r{grid-column:-2 / -1;display:flex;align-items:center;justify-content:flex-end;gap:0}
+/* les boutons d'icône de la barre du haut gardent leurs 44 px réels (pas de rétrécissement, zones de toucher sans chevauchement) */
+.top-r .iconbtn{flex:none}
 .top-title{grid-column:2;font-weight:600;font-size:var(--fs-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw;
   opacity:0;transform:translateY(4px);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
 .top.scrolled .top-title{opacity:1;transform:none}
@@ -234,13 +236,19 @@ ul.ing,ol.ing{list-style:none;margin:0;padding:0}
 #sheets.open .sheet{transform:none}
 #sheets.closing .sheet{transition-timing-function:var(--ease);transition-duration:var(--dur-2)}
 .sheet-grip{width:40px;height:5px;border-radius:3px;background:var(--surf3);margin:8px auto 4px;touch-action:none;cursor:grab}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:4px 0 8px;touch-action:none}
+/* en-tête collant : le titre et « Fermer » restent visibles quand le contenu de la feuille défile */
+.sheet-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:4px 0 8px;touch-action:none;background:var(--bg)}
 .sheet-head h2{font:400 var(--fs-title)/1.1 var(--font-serif)}
 .sheet .group{margin-top:var(--sp2)}
 body.sheet-open{overflow:hidden}
 @media (min-width:760px){
   .sheet{left:50%;right:auto;width:min(560px,100vw - 48px);bottom:24px;border-radius:var(--r-scene);transform:translate(-50%,calc(100% + 40px))}
   #sheets.open .sheet{transform:translate(-50%,0)}
+}
+/* grand écran : la feuille est une boîte de dialogue centrée, sans poignée */
+@media (min-width:900px){
+  .sheet-grip{display:none}
+  .sheet-head{padding-top:16px}
 }
 
 /* ---------- toast ---------- */

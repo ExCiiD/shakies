@@ -49,7 +49,7 @@ function discView(){
   const hint=!store.get("discHint",false);
   return `<div class="disc${state.side?"":" rail-closed"}">
     <article class="hero${enter?" enter":""}" style="--c0:${d.r.c[0]};--c1:${d.r.c[1]}" aria-labelledby="heroTitle">
-      <div class="hero-top"><span class="hero-kicker">${icon(chef?"utensils":"sparkles",{size:15})}${esc(d.kicker)}</span><span class="hero-pills">${fetesPill(chef)}${chef?"":seasonPill()}</span></div>
+      <div class="hero-top"><span class="hero-kicker">${icon(chef?"utensils":"sparkles",{size:15})}<span class="hero-kicker-t">${esc(d.kicker)}</span></span><span class="hero-pills">${fetesPill(chef)}${chef?"":seasonPill()}</span></div>
       <div class="hero-body">
       <div class="hero-art">${d.art(enter)}</div>
       <div class="hero-info">

@@ -41,8 +41,10 @@
     --bg:#0f0e0c; --surf:#1b1a17; --surf2:#242320; --surf3:#2e2c28;
     --ink:#f3f1ec; --mut:#a5a097; --line:#2e2c28;
     /* sombre : l'accent est assez clair pour servir de texte
-       (#f0558a = 5,85 sur #0f0e0c, 5,28 sur #1b1a17, 4,84 sur #3a1622, 4,77 sur #242320 ; #7cc06f ≥ 7:1) */
-    --pitaya:#f0558a; --pitaya-tint:#3a1622; --pitaya-ink:#f0558a;
+       --pitaya (fonds, traits) #f0558a ; --pitaya-ink (texte) un cran plus clair pour tenir AA sur toutes les surfaces :
+       #f46a96 = 6,75 sur #0f0e0c, 6,09 sur #1b1a17, 5,50 sur #242320, 4,88 sur #2e2c28 (segment actif), 5,58 sur #3a1622 ;
+       #7cc06f = 8,84 / 7,98 / 7,20 / 6,39 / 7,31 sur les mêmes fonds */
+    --pitaya:#f0558a; --pitaya-tint:#3a1622; --pitaya-ink:#f46a96;
     --combava:#7cc06f; --combava-tint:#18291a; --combava-ink:#7cc06f;
     --curcuma-ink:#f3c27a; --curcuma-tint:#33260f;
     --danger:#ff8a80; --danger-tint:#3b1714;

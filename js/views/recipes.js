@@ -43,6 +43,8 @@ const card = r => RV.card(r), ckCard = r => RV.card(r);
    Fêtes (les deux univers) : « tous » = sans filtre, « fetes » = toutes les occasions, sinon une clé de FETES. */
 RV.feteOpts = () => [["tous","Tous"],["fetes","Toutes les fêtes"],...Object.entries(FETES).map(([k,f])=>[k,f.label])];
 RV.feteNote = v => FETES[v]?.hint ? RV.cap(FETES[v].hint) : "";
+// tags de goût dont le libellé se confond avec une consistance (TX.leger « Léger ») : libellé distinct, données inchangées
+RV.TAG_LABEL = {"léger":"Light"};
 RV.filterDefs = () => {
   if(!RV.isChef()){
     if(TX[state.filter]){ state.texture=state.filter; state.filter="tous"; }
@@ -56,7 +58,7 @@ RV.filterDefs = () => {
       {key:"texture", label:"Consistance", def:"tous", val:state.texture, set:v=>state.texture=v,
         opts:[["tous","Tous"],...Object.entries(TX).map(([k,t])=>[k,t.label])]},
       {key:"filter", label:"Goût", def:"tous", val:state.filter, set:v=>state.filter=v,
-        opts:[["tous","Tous"],...(R.some(r=>r.custom)?[["perso","Mes recettes"]]:[]),...tags.map(t=>[t,RV.cap(t)])]},
+        opts:[["tous","Tous"],...(R.some(r=>r.custom)?[["perso","Mes recettes"]]:[]),...tags.map(t=>[t,RV.TAG_LABEL[t]||RV.cap(t)])]},
       {key:"fete", label:"Fêtes", def:"tous", val:state.fete, set:v=>state.fete=v, opts:RV.feteOpts(), note:RV.feteNote(state.fete)},
     ];
   }
@@ -177,7 +179,7 @@ RV.sheetHTML = () => {
   const defs=RV.filterDefs(), n=RV.results().length, act=defs.filter(d=>d.val!==d.def).length;
   return defs.map(d=>`<section class="rc-fgroup"><h3>${d.label}</h3><div class="chips wrap">${
       d.opts.map(([v,l])=>UI.chip(esc(l),{on:d.val===v,act:"rcSet",id:d.key+":"+v})).join("")}</div>${d.note?`<p class="rc-fnote">${d.note}</p>`:""}</section>`).join("")
-    + `<div class="rc-fsheet-bar">${UI.button("Tout effacer",{act:"rcClearAll",variant:"ghost",attrs:act?"":"disabled"})}${UI.button(n?`Voir ${RV.noun(n)}`:"Aucun résultat",{act:"sheetClose",variant:"primary"})}</div>`;
+    + `<div class="rc-fsheet-bar">${UI.button("Retirer les filtres",{act:"rcClearAll",variant:"ghost",attrs:act?"":"disabled"})}${UI.button(n?`Voir ${RV.noun(n)}`:"Aucun résultat",{act:"sheetClose",variant:"primary"})}</div>`;
 };
 RV.refreshSheet = () => {
   const body=document.querySelector(".rc-fsheet .sheet-body"); if(!body) return;
@@ -205,14 +207,28 @@ RV.durations = text => {
     let sec=Math.round(Math.max(a,b)*k) + (m[4]?+m[4]*60:0);
     if(u==="s" && a>300) continue;               // « 600 s » improbable : ce n'est pas une durée
     if(sec<5 || sec>4*3600) continue;            // marinades d'une nuit, etc. : pas de minuteur
-    out.push({i:m.index, end:m.index+m[0].length, txt:m[0], sec});
+    out.push({i:m.index, end:m.index+m[0].length, txt:m[0], sec, label:RV.durLabel(m,u,a,b)});
   }
   return out;
 };
-// texte d'étape avec durées touchables
+// libellé normalisé à la façon de l'app : « 1 h », « 1 h 30 », « 20 min », « 20 à 25 min », « 45 s »
+RV.durLabel = (m, u, a, b) => {
+  const n=x=>String(x).replace(".",",");
+  if(/^h/.test(u)){
+    if(m[2]) return `${n(a)} à ${n(b)} h`;
+    const t=Math.round(a*60)+(m[4]?+m[4]:0), h=Math.floor(t/60), mn=t%60;
+    return h ? h+" h"+(mn?" "+String(mn).padStart(2,"0"):"") : mn+" min";
+  }
+  const unit=/^s/.test(u)?"s":"min";
+  return (m[2]?`${n(a)} à ${n(b)}`:n(a))+" "+unit;
+};
+// texte d'étape avec durées touchables ; la ponctuation qui suit reste collée à la pastille
 RV.stepHTML = (text, label) => {
   const ds=RV.durations(text); let h="", p=0;
-  for(const d of ds){ h+=esc(text.slice(p,d.i))+`<button class="rc-dur" data-act="rcTimer" data-id="${d.sec}" data-label="${esc(label)}" aria-label="Lancer un minuteur de ${esc(d.txt)}">${icon("timer",{size:15})}${esc(d.txt)}</button>`; p=d.end; }
+  for(const d of ds){
+    const tail=(text.slice(d.end).match(/^[.,;:!?)»…]+/)||[""])[0];
+    h+=esc(text.slice(p,d.i))+`<span class="rc-dur-w"><button class="rc-dur" data-act="rcTimer" data-id="${d.sec}" data-label="${esc(label)}" aria-label="Lancer un minuteur de ${esc(d.label)}">${icon("timer",{size:15})}${esc(d.label)}</button>${esc(tail)}</span>`;
+    p=d.end+tail.length; }
   return h+esc(text.slice(p));
 };
 
@@ -288,10 +304,13 @@ RV.ckIngs = r => {
     ${mould?`<p class="rc-note">${icon("info",{size:16})}<span>${esc(mould)}</span></p>`:""}
     <ul class="ing rc-list">${L.map(([item,q,note],k)=>RV.ckRow(r.id,"i:"+k,`<span class="q">${esc(q||"—")}</span> ${esc(item)}${note?`<small class="rc-qnote">${esc(note)}</small>`:""}`)).join("")}</ul>`;
 };
+// la ligne « mode de cuisson » n'apparaît que si elle précise autre chose que le mode déjà affiché dans les faits
+// (« Vapeur » / « Vapeur », « Poêle » / « Poêle & gril » : masquée ; « Four (Bain-Marie) » / « Four » : affichée)
+RV.mrUseful = r => { const k=s=>RV.norm(s).replace(/[^a-z0-9]+/g," ").trim(); return !!r.mr && !(" "+k(r.m)+" ").includes(" "+k(r.mr)+" "); };
 RV.ckBody = r => {
   const d=CK_DIFF[r.di]?.label||r.di, label=ckShort(r.n);
   return `${RV.facts([["Prépa",ckTime(r.p)],["Cuisson",r.cook?ckTime(r.cook):"—"],["Niveau",esc(d)],["Mode",esc(r.m)]])}
-  ${r.mr||r.op?`<p class="rc-hint rc-mr">${icon("flame",{size:16})}<span>${r.op?"Tout cuit dans un seul récipient":esc(r.mr)}</span></p>`:""}
+  ${r.op||RV.mrUseful(r)?`<p class="rc-hint rc-mr">${icon("flame",{size:16})}<span>${r.op?"Tout cuit dans un seul récipient":esc(r.mr)}</span></p>`:""}
   <div class="rc-cols">
   <section class="rc-sec" aria-labelledby="rcIngH">
     <div class="rc-sec-head"><h2 class="rc-h" id="rcIngH">Ingrédients</h2><span class="rc-h-note">${r.i.length}</span></div>
@@ -299,7 +318,7 @@ RV.ckBody = r => {
   </section>
   <section class="rc-sec" aria-labelledby="rcStepH">
     <div class="rc-sec-head"><h2 class="rc-h" id="rcStepH">Préparation</h2><span class="rc-h-note">${plural(r.s.length,"étape")}</span></div>
-    <ol class="ing rc-list rc-stepsck">${r.s.map((s,k)=>RV.ckRow(r.id,"s:"+k,RV.stepHTML(s,`${label} · étape ${k+1}`),{lead:`<span class="num">${k+1}</span>`})).join("")}</ol>
+    <ol class="ing rc-list rc-stepsck">${r.s.map((s,k)=>RV.ckRow(r.id,"s:"+k,RV.stepHTML(s,`Étape ${k+1} · ${label}`),{lead:`<span class="num">${k+1}</span>`})).join("")}</ol>
   </section>
   </div>`;
 };
@@ -428,7 +447,7 @@ RV.cookSteps = r => {
   if(r.n){
     const keys=r.i.map(([it])=>RV.ingKeys(it)), label=ckShort(r.n);
     return [{kind:"prep", title:"Avant de commencer", ings:r.i.map((_,k)=>k)}]
-      .concat(r.s.map((s,k)=>{ const t=RV.norm(s); return {title:`Étape ${k+1}`, html:RV.stepHTML(s,`${label} · étape ${k+1}`), ings:keys.map((ks,j)=>ks.some(w=>t.includes(w))?j:-1).filter(j=>j>=0), sk:"s:"+k}; }))
+      .concat(r.s.map((s,k)=>{ const t=RV.norm(s); return {title:`Étape ${k+1}`, html:RV.stepHTML(s,`Étape ${k+1} · ${label}`), ings:keys.map((ks,j)=>ks.some(w=>t.includes(w))?j:-1).filter(j=>j>=0), sk:"s:"+k}; }))
       .concat({kind:"done", title:"C'est prêt"});
   }
   // shakie : remplissage couche par couche, puis programme
@@ -439,7 +458,7 @@ RV.cookSteps = r => {
   return [{kind:"prep", title:"Avant de commencer", ings:order.map(o=>o.k), cup:true}]
     .concat(layers.map((l,n)=>({title:`Couche ${n+1}`, of:layers.length, html:`Mets ${verb[l]} dans ${cont}.`, ings:order.filter(o=>o.x[3]===l).map(o=>o.k)})))
     .concat({title:"Mixer", html:"Installe la lame, ferme et verrouille le couvercle. "
-      +`Lance <b>${prog}</b>, il s'arrête tout seul. `+RV.stepHTML(`Mixage : environ ${sec} s`, `${r.nom} · mixage`)})
+      +`Lance <b>${prog}</b>, il s'arrête tout seul. `+RV.stepHTML(`Mixage : environ ${sec} s`, `Mixage · ${r.nom}`)})
     .concat({kind:"done", title:"C'est prêt", tip:r.tip});
 };
 RV.cookIngRow = (r, k) => {
@@ -475,6 +494,7 @@ RV.cookOpen = id => {
   const r=RV.recipe(id); if(!r) return;
   closeSheet();
   const C=RV.cook; C.id=id; C.i=0; C.steps=RV.cookSteps(r);
+  if(!C.el) C.from=document.activeElement;
   C.el?.remove();
   const el=document.createElement("div");
   el.className="rc-cook"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Mode cuisine : "+(r.n?ckShort(r.n):r.nom));
@@ -489,7 +509,7 @@ RV.cookOpen = id => {
   document.body.classList.add("rc-cooking");
   RV.cookRender(0);
   requestAnimationFrame(()=>el.classList.add("open"));
-  el.focus?.();
+  el.querySelector('[data-act="rcCookClose"]').focus({preventScroll:true});
   RV.cookSwipe(el.querySelector(".rc-cook-body"));
   RV.wake(true);
 };
@@ -500,6 +520,10 @@ RV.cookClose = () => {
   setTimeout(()=>el.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches?0:260);
   RV.wake(false);
   if(state.view==="detail" && state.id===C.id) RV.refreshChecks();
+  // le focus revient au bouton d'origine (« Cuisiner »), ou à son équivalent si la fiche a été redessinée
+  const from=C.from; C.from=null;
+  const back=from?.isConnected ? from : app.querySelector('[data-act="rcCook"]');
+  back?.focus({preventScroll:true});
   return true;
 };
 // glisser à gauche / à droite pour changer d'étape
@@ -527,6 +551,13 @@ RV.refreshChecks = () => app.querySelectorAll('[data-act="rcCheck"]').forEach(b=
 document.addEventListener("keydown", e=>{
   if(!RV.cook.el || document.querySelector("#sheets .sheet")) return;
   if(e.key==="Escape"){ e.stopPropagation(); RV.cookClose(); }
+  else if(e.key==="Tab"){ // focus gardé dans le mode cuisine (Tab cyclique)
+    const f=[...RV.cook.el.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled && x.offsetParent!==null);
+    if(!f.length) return;
+    const i=f.indexOf(document.activeElement), first=f[0], last=f[f.length-1];
+    if(e.shiftKey && (i<=0)){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && (i===-1 || i===f.length-1)){ e.preventDefault(); first.focus(); }
+  }
   else if(e.key==="ArrowRight") RV.cookGo(1);
   else if(e.key==="ArrowLeft") RV.cookGo(-1);
 }, true);
@@ -566,7 +597,11 @@ RV.timerDraw = () => {
 RV.timerSpace = () => {
   const h=$("#rcTimers"), n=RV.timers.length;
   document.body.classList.toggle("has-timers", !!n);
-  document.body.style.setProperty("--timers-h", n&&h ? (h.offsetHeight+16)+"px" : "0px");
+  const px=n&&h ? h.offsetHeight+16 : 0, prev=RV._timersH||0; RV._timersH=px;
+  document.body.style.setProperty("--timers-h", px+"px");
+  // la fiche descend de la même hauteur : on compense le défilement pour que rien ne bouge sous le doigt
+  if(px!==prev && !document.body.classList.contains("rc-cooking") && window.scrollY+(px-prev)>0)
+    window.scrollTo({top:window.scrollY+(px-prev), behavior:"instant"});
 };
 RV.audio = () => { try{ RV._ac=RV._ac||new (window.AudioContext||window.webkitAudioContext)(); RV._ac.resume?.(); }catch(e){} return RV._ac; };
 RV.ring = t => {

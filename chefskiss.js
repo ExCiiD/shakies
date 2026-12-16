@@ -147,9 +147,22 @@ function expandCK([id,n,ty,ca,cu,d,p,c,mr,m,ings,steps,occ]){
   return r;
 }
 let CKD=null; // recettes décorées (emoji, couleurs, illustration)
+// plat enregistré (perso ou modifié) : réparé si possible, sinon ignoré, pour qu'une donnée abîmée ne bloque pas l'app
+function ckNormalize(r){
+  if(!r || typeof r!=="object" || typeof r.id!=="string" || !r.id || typeof r.n!=="string" || !r.n.trim() || !Array.isArray(r.i)) return null;
+  const str = v => typeof v==="string" ? v : "";
+  const i=r.i.filter(x=>Array.isArray(x) && typeof x[0]==="string" && x[0].trim()).map(([a,b])=>[a, str(b)||"au goût"]);
+  if(!i.length) return null;
+  const s=Array.isArray(r.s) ? r.s.filter(x=>typeof x==="string" && x.trim()) : [];
+  return {...r, ty:str(r.ty)||"Meal", ca:str(r.ca), cu:CK_CUISINES[r.cu]?r.cu:"Autre", di:str(r.di)||"Rapide/Facile",
+    p:+r.p>=0?+r.p:0, c:+r.c>=0?+r.c:0, mr:str(r.mr), m:str(r.m), i, s:s.length?s:["Voir la vidéo ou ajoute les étapes."],
+    photo:/^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|photos\/[\w.-]+)$/.test(str(r.photo)) ? r.photo : undefined};
+}
 function ckData(){
   if(CKD) return CKD;
-  const edits=store.get("ckedits",{}), customs=store.get("ckcustom",[]);
+  const rawEdits=store.get("ckedits",{}), edits={};
+  Object.entries(rawEdits).forEach(([id,o])=>{ const n=ckNormalize(o&&{...o,id}); if(n) edits[id]=n; });
+  const customs=store.get("ckcustom",[]).map(ckNormalize).filter(Boolean);
   const occ={}; // occasions par id : gardées si la recette est modifiée
   Object.entries(window.CK_FETES||{}).forEach(([id,o])=>occ[id]=occSplit(o));
   const base=(window.CK||[]).concat((window.CK2||[]).map(expandCK), (window.CK3||[]).map(expandCK));
@@ -270,9 +283,10 @@ function ckPickRandom(){
 // chefskiss-photos.js : window.CKP = {id: {i: vignette, f: fichier, a: auteur, l: licence, p: page source}}
 // tailles standard servies par Wikimedia : 120, 250, 330, 500, 960…
 // photos hébergées avec l'app (photos/), sinon vignette Wikimedia
+// petites vignettes (≤ 160 px) : photos/s/, 160 px de côté
 // copie intégrée à l'APK (file://) : les photos ne sont pas embarquées, on les prend en ligne
 const PHOTO_BASE = location.protocol==="file:" ? "https://exciid.github.io/shakies/" : "";
-const ckPhoto = (r, w=500) => { if(r.photo) return r.photo; const p=(window.CKP||{})[r.id]; return !p ? null : p.s ? PHOTO_BASE+p.s : p.i.split("?")[0].replace(/\/\d+px-/, `/${w}px-`); };
+const ckPhoto = (r, w=500) => { if(r.photo) return r.photo; const p=(window.CKP||{})[r.id]; return !p ? null : p.s ? PHOTO_BASE+(w<=160 ? p.s.replace(/^photos\//,"photos/s/").replace(/\.\w+$/,".jpg") : p.s) : p.i.split("?")[0].replace(/\/\d+px-/, `/${w}px-`); };
 const ckImg = (r, w) => { const u=ckPhoto(r,w); return u ? `<img class="ph" src="${u}" loading="lazy" alt="" onerror="this.remove()">` : ""; };
 function ckCredit(r){
   if(r.photo) return "📷 Ta photo";

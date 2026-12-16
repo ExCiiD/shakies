@@ -1,6 +1,6 @@
 {
  "tiktok-fr-smoothie": {
-  "title": "Smoothie mangue passion 🥭✨ parfait pour le petit déj",
+  "title": "Smoothie mangue passion parfait pour le petit déj",
   "ing": [
    {
     "q": "1",
@@ -28,12 +28,13 @@
    }
   ],
   "steps": [
-   "Mixer 1 minute et servir bien frais 🧊"
+   "Mixer 1 minute et servir bien frais"
   ],
-  "found": true
+  "found": true,
+  "rest": ""
  },
  "instagram-en-une-ligne": {
-  "title": "Tropical green smoothie 🌴",
+  "title": "Tropical green smoothie",
   "ing": [
    {
     "q": "1 cup",
@@ -54,10 +55,10 @@
     "u": "cup"
    },
    {
-    "q": "1",
-    "item": "handful spinach",
+    "q": "1 handful",
+    "item": "spinach",
     "qn": "1",
-    "u": ""
+    "u": "handful"
    },
    {
     "q": "1 tbsp",
@@ -66,8 +67,11 @@
     "u": "tbsp"
    }
   ],
-  "steps": [],
-  "found": true
+  "steps": [
+   "Blend until smooth!"
+  ],
+  "found": true,
+  "rest": ""
  },
  "youtube-fr-etapes-numerotees": {
   "title": "Poulet curry coco facile et rapide",
@@ -113,9 +117,10 @@
    "Couper le poulet en morceaux et émincer l'oignon finement.",
    "Faire revenir l'oignon et l'ail dans un peu d'huile pendant 5 minutes.",
    "Ajouter le poulet, le curry, puis le lait de coco et laisser mijoter 20 minutes.",
-   "Abonnez-vous pour plus de recettes 🔔"
+   "Abonnez-vous pour plus de recettes"
   ],
-  "found": true
+  "found": true,
+  "rest": "Aujourd'hui je vous montre mon poulet curry coco !"
  },
  "en-tbsp-blend-enjoy": {
   "title": "Peanut butter banana shake",
@@ -145,8 +150,11 @@
     "u": "tbsp"
    }
   ],
-  "steps": [],
-  "found": true
+  "steps": [
+   "Blend and enjoy"
+  ],
+  "found": true,
+  "rest": ""
  },
  "sans-accent-c-a-c": {
   "title": "Golden milk",
@@ -158,16 +166,16 @@
     "u": "ml"
    },
    {
-    "q": "1",
-    "item": "c",
+    "q": "1 c. à c.",
+    "item": "curcuma",
     "qn": "1",
-    "u": ""
+    "u": "c. a c."
    },
    {
-    "q": "1/2",
-    "item": "c",
+    "q": "1/2 c. à c.",
+    "item": "cannelle",
     "qn": "1/2",
-    "u": ""
+    "u": "c. a c."
    },
    {
     "q": "1 pincee",
@@ -177,16 +185,18 @@
    }
   ],
   "steps": [],
-  "found": true
+  "found": true,
+  "rest": ""
  },
  "sans-recette": {
   "title": "Trop contente de vous retrouver aujourd'hui",
   "ing": [],
   "steps": [],
-  "found": false
+  "found": false,
+  "rest": ""
  },
  "titre-pour-4-personnes": {
-  "title": "Gratin dauphinois pour 4 personnes",
+  "title": "Gratin dauphinois",
   "ing": [
    {
     "q": "1 kg",
@@ -205,13 +215,22 @@
     "item": "ail",
     "qn": "1",
     "u": "gousse"
+   },
+   {
+    "q": "",
+    "item": "Sel, poivre, muscade",
+    "qn": "",
+    "u": ""
    }
   ],
-  "steps": [],
-  "found": true
+  "steps": [
+   "Préchauffer le four à 180°C. Éplucher et couper les pommes de terre en fines rondelles."
+  ],
+  "found": true,
+  "rest": ""
  },
  "emojis-puces": {
-  "title": "🍓 SMOOTHIE BOWL FRAISE 🍓",
+  "title": "SMOOTHIE BOWL FRAISE",
   "ing": [
    {
     "q": "150 g",
@@ -238,8 +257,11 @@
     "u": "c. à s."
    }
   ],
-  "steps": [],
-  "found": true
+  "steps": [
+   "Mixer les fruits avec le yaourt, verser dans un bol et ajouter le granola"
+  ],
+  "found": true,
+  "rest": ""
  },
  "en-ingredients-instructions": {
   "title": "Easy pancakes",
@@ -280,10 +302,11 @@
    "Add egg and milk, mix until smooth.",
    "Cook on a hot pan 2 minutes per side."
   ],
-  "found": true
+  "found": true,
+  "rest": ""
  },
  "etapes-sur-une-ligne": {
-  "title": "Cookies express 🍪 Ingrédients :",
+  "title": "Cookies express Ingrédients",
   "ing": [
    {
     "q": "200 g",
@@ -321,7 +344,8 @@
    "Ajouter l'œuf puis la farine et les pépites.",
    "Cuire 10 minutes à 180°C."
   ],
-  "found": true
+  "found": true,
+  "rest": ""
  },
  "quantites-plages-et-fractions": {
   "title": "Pâtes à l'ail",
@@ -339,10 +363,10 @@
     "u": "gousses"
    },
    {
-    "q": "½",
-    "item": "bouquet de persil",
+    "q": "½ bouquet",
+    "item": "persil",
     "qn": "½",
-    "u": ""
+    "u": "bouquet"
    },
    {
     "q": "3 à 4 c. à s.",
@@ -358,7 +382,8 @@
    }
   ],
   "steps": [],
-  "found": true
+  "found": true,
+  "rest": ""
  },
  "tiktok-oembed-titre-auteur": {
   "title": "Recette de chef_maison",
@@ -401,10 +426,11 @@
    }
   ],
   "steps": [],
-  "found": true
+  "found": true,
+  "rest": "Le meilleur banana bread"
  },
  "instagram-en-cups-cloves": {
-  "title": "Creamy garlic pasta 🍝",
+  "title": "Creamy garlic pasta",
   "ing": [
    {
     "q": "8 oz",
@@ -435,22 +461,20 @@
     "item": "Salt and pepper to taste",
     "qn": "",
     "u": ""
-   },
-   {
-    "q": "",
-    "item": "Cook pasta",
-    "qn": "",
-    "u": ""
    }
   ],
-  "steps": [],
-  "found": true
+  "steps": [
+   "Cook pasta. Sauté garlic in butter, add cream and parmesan, toss with pasta."
+  ],
+  "found": true,
+  "rest": ""
  },
  "texte-vide": {
   "title": "Recette importée",
   "ing": [],
   "steps": [],
-  "found": false
+  "found": false,
+  "rest": ""
  },
  "liste-sans-quantites": {
   "title": "Salade fraîcheur",
@@ -489,7 +513,8 @@
   "steps": [
    "Tout couper, mélanger et assaisonner."
   ],
-  "found": true
+  "found": true,
+  "rest": ""
  },
  "titre-long-fourni": {
   "title": "Recette importée",
@@ -514,6 +539,7 @@
    }
   ],
   "steps": [],
-  "found": true
+  "found": true,
+  "rest": ""
  }
 }

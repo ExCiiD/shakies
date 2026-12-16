@@ -15,7 +15,12 @@
 
 /* ==================== Outils communs ==================== */
 const ED_GRIP = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
-const edClean = s => String(s??"").replace(/[<>"&]/g,"").trim();
+// nettoyage NON destructeur avant enregistrement : « Fish & Chips », « < 500 g », « 180 °C & servir » restent intacts.
+// On retire seulement les caractères de contrôle et les espaces en trop ; l'affichage échappe tout avec esc().
+const edClean = s => String(s??"").replace(/[\u0000-\u001F\u007F-\u009F\u200B\u2028\u2029]/g," ").replace(/\s+/g," ").trim();
+// emoji choisi à la main : un vrai pictogramme (variantes, teinte de peau, ZWJ), sinon "" (=> emoji automatique)
+const ED_EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*/u;
+const edEmoji = s => (String(s??"").match(ED_EMOJI_RE)||[""])[0];
 const edNumIn = v => parseFloat(String(v).replace(",","."))||0;
 const edQty = q => q===""||q==null ? "" : String(Math.round(q*100)/100).replace(".",",");
 
@@ -39,6 +44,9 @@ function edFail(id, msg, focusSel){
 // bandeau « importé depuis… » et lien source
 function edImportBanner(imp, shakie){
   if(!imp) return "";
+  // plat : ingrédients trouvés mais aucune étape => avertissement net (la 1re étape reprend le texte non reconnu, s'il y en a)
+  if(imp.found && !shakie && !imp.nSteps)
+    return `<div class="warn ed-banner ed-banner-strong">${icon("alert",{size:18})}<span><b>J'ai trouvé ${plural(imp.nIng||0,"ingrédient")} mais pas d'étapes : vérifie et complète.</b>${imp.rawStep?" La première étape reprend le reste du texte de la description : découpe-la ou corrige-la.":" Ajoute les étapes à la main."}</span></div>`;
   return imp.found
     ? `<div class="tip ed-banner">${icon("sparkles",{size:18})}<span>Recette lue dans la description${imp.platform?` ${imp.platform==="Instagram"||imp.platform==="Facebook"?"d'":"de "}${esc(imp.platform)}`:""}. Vérifie les quantités${shakie?"":" et les étapes"} avant d'enregistrer.</span></div>`
     : `<div class="warn ed-banner ed-banner-strong">${icon("alert",{size:18})}<span><b>${imp.noDesc?"Description non lue.":"Pas de recette dans la description."}</b> ${imp.url?"Le nom et le lien sont remplis":"Le nom est rempli"} : ajoute les ingrédients et les étapes à la main.</span></div>`;
@@ -248,7 +256,7 @@ function updateDraftUI(){
   if(d.tagsAuto) d.tags=an.tags;
   d.c=an.c;
   const base=BASES[baseOf({custom:true,ing})];
-  const meta=$("#edMeta"); if(meta) meta.innerHTML=`${esc(d.emoji)} ${esc(TX[d.t].label)}${base?` · ${esc(base.label)}`:""} · ${plural(ing.length,"ingrédient")}`;
+  const meta=$("#edMeta"); if(meta) meta.innerHTML=`${esc(TX[d.t].label)}${base?` · ${esc(base.label)}`:""} · ${plural(ing.length,"ingrédient")}`;
   const ta=$("#tAuto"); if(ta) ta.textContent = d.tAuto ? `Détectée d'après les ingrédients : ${TX[d.t].label.toLowerCase()}.` : "Choisie par toi.";
   $$('#txChips .chip').forEach(b=>{ const on=b.dataset.id==="auto"?d.tAuto:(!d.tAuto&&b.dataset.id===d.t); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
   $$('#tagChips .chip').forEach(b=>{ const on=d.tags.includes(b.dataset.id); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
@@ -257,13 +265,13 @@ function updateDraftUI(){
   if(pc && sig!==lastPrev){ lastPrev=sig; pc.innerHTML=cupSVG({id:"prev",nom:d.nom||"ma recette",t:d.t,c:d.c}); }
   const sim=findSimilar(ing,d.id), box=$("#dup");
   if(box) box.innerHTML = !sim ? "" : sim.j>=.999
-    ? `<div class="ed-dup same">${icon("alert",{size:18})}<span><b>Ce shakie existe déjà.</b> ${sim.r.emoji} ${esc(sim.r.nom)} a exactement les mêmes ingrédients.</span>${UI.button("Voir",{act:"edPeek",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`
-    : `<div class="ed-dup near">${icon("info",{size:18})}<span>Ressemble à ${sim.r.emoji} <b>${esc(sim.r.nom)}</b> (${Math.round(sim.j*100)} % d'ingrédients en commun).</span>${UI.button("Voir",{act:"edPeek",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`;
+    ? `<div class="ed-dup same">${icon("alert",{size:18})}<span><b>Ce shakie existe déjà.</b> ${esc(sim.r.emoji)} ${esc(sim.r.nom)} a exactement les mêmes ingrédients.</span>${UI.button("Voir",{act:"edPeek",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`
+    : `<div class="ed-dup near">${icon("info",{size:18})}<span>Ressemble à ${esc(sim.r.emoji)} <b>${esc(sim.r.nom)}</b> (${Math.round(sim.j*100)} % d'ingrédients en commun).</span>${UI.button("Voir",{act:"edPeek",id:sim.r.id,variant:"secondary",size:"sm"})}</div>`;
 }
 // aperçu d'un doublon sans quitter l'éditeur
 ACTIONS.edPeek = el => {
   const r=R.find(x=>x.id===el.dataset.id); if(!r) return;
-  openSheet(`<div class="ed-peek"><div class="ed-peek-cup">${cupSVG(r,false)}</div><div><p class="ed-peek-name recipe-title">${r.emoji} ${esc(r.nom)}</p><p class="muted">${esc(TX[r.t].label)} · ${esc(r.desc)}</p></div></div>
+  openSheet(`<div class="ed-peek"><div class="ed-peek-cup">${cupSVG(r,false)}</div><div><p class="ed-peek-name recipe-title">${esc(r.emoji)} ${esc(r.nom)}</p><p class="muted">${esc(TX[r.t].label)} · ${esc(r.desc)}</p></div></div>
     <ul class="ed-peek-ing">${r.ing.map(([q,u,n])=>`<li><span class="q">${qty(q,u,1)}</span> ${esc(n)}</li>`).join("")}</ul>
     <div class="ed-confirm-btns ed-peek-btns">${UI.button("Continuer ma recette",{act:"sheetClose",variant:"primary",full:true})}${UI.button("Ouvrir cette fiche",{act:"edPeekOpen",id:r.id,variant:"secondary",full:true})}</div>`, {title:"Recette proche", cls:"ed-peeksheet"});
 };
@@ -279,7 +287,7 @@ function saveRecipe(){
   }
   const an=analyse(ing), cl=edClean;
   const prev=d.id && R.find(x=>x.id===d.id), builtin=!!(prev && !prev.custom);
-  const r={id:d.id||"perso-"+Date.now().toString(36), nom:cl(d.nom), emoji:cl(d.emoji)||an.emoji, c:an.c, t:d.t,
+  const r={id:d.id||"perso-"+Date.now().toString(36), nom:cl(d.nom), emoji:edEmoji(d.emoji)||an.emoji, c:an.c, t:d.t,
     tags:d.tags.length?d.tags:["perso"], desc:cl(d.desc)||"Ma recette maison.", ing:ing.map(([q,u,n,l])=>[q,u,cl(n),l]),
     tip:cl(d.tip)||"Recette maison : ajuste les quantités à ton goût.", src:cl(d.src)||undefined, custom:!builtin};
   const i=R.findIndex(x=>x.id===r.id);
@@ -308,7 +316,7 @@ function deleteRecipe(id){
   }});
 }
 defineView("create", {
-  sub:true, backLabel:"Annuler", largeTitle:true,
+  sub:true, backLabel:"Retour", largeTitle:true,
   title: () => state.draft?.id ? "Modifier le shakie" : "Nouveau shakie",
   render: () => { if(!state.draft) state.draft=newDraft(); return viewCreate(); },
   mount: () => { lastPrev=""; updateDraftUI(); const d=state.draft; if(d._snap===undefined) d._snap = d.imp ? "" : edSig(d); },
@@ -424,7 +432,7 @@ function ckEditorView(){
 function ckUpdateUI(){
   const d=state.ckdraft; if(!d) return;
   const pr=ckPreviewRec(d), n=d.i.filter(x=>x.item.trim()).length, steps=d.s.filter(s=>s.trim()).length;
-  const meta=$("#edMeta"); if(meta) meta.innerHTML=`${pr.emoji} ${esc(CK_GROUPS[d.grp][2])} · ${ckTime((+d.p||0)+(+d.c||0))} · ${plural(n,"ingrédient")}${steps?` · ${plural(steps,"étape")}`:""}`;
+  const meta=$("#edMeta"); if(meta) meta.innerHTML=`${esc(CK_GROUPS[d.grp][2])} · ${ckTime((+d.p||0)+(+d.c||0))} · ${plural(n,"ingrédient")}${steps?` · ${plural(steps,"étape")}`:""}`;
   const sc=$("#edScene"); if(sc){ sc.style.setProperty("--c0",pr.c[0]); sc.style.setProperty("--c1",pr.c[1]); }
   const pp=$("#pplate"), sig=[pr.kind,pr.emoji,pr.c.join(),d.cu].join("|");
   if(pp && sig!==ckLastPrev){ ckLastPrev=sig; pp.innerHTML=plateSVG(pr); }
@@ -468,7 +476,7 @@ function ckLoadPhoto(file){
 }
 function ckRedrawScene(){ const sc=$("#edScene"); if(!sc) return; ckLastPrev=""; sc.innerHTML=ckSceneInner(state.ckdraft); ckUpdateUI(); }
 defineView("ckedit", {
-  sub:true, backLabel:"Annuler", largeTitle:true,
+  sub:true, backLabel:"Retour", largeTitle:true,
   title: () => state.ckdraft?.id ? "Modifier le plat" : "Nouveau plat",
   render: () => { if(!state.ckdraft) state.ckdraft=ckNewDraft(); return ckEditorView(); },
   mount: () => { ckLastPrev=""; app.querySelectorAll(".ed-step textarea").forEach(edAutogrow); ckUpdateUI();
@@ -597,15 +605,19 @@ async function impRead(){
 function impGo(){
   const im=state.imp; impSplit(im);
   const pv=impPreview(im), p=pv.p, target=pv.target, title=(p.title||"").replace(/\p{Extended_Pictographic}|\uFE0F/gu,"").replace(/\s+/g," ").trim() || "Recette importée";
-  const imp={platform:im.platform||(im.url&&platformOf(im.url))||"", url:im.url, found:p.found, noDesc:!im.text.trim()};
+  const imp={platform:im.platform||(im.url&&platformOf(im.url))||"", url:im.url, found:p.found, noDesc:!im.text.trim(), nIng:p.ing.length, nSteps:p.steps.length};
+  const moved=state.univers!==target;
   state.univers=target; store.set("univers",target);
+  if(moved) setTimeout(()=>toast(target==="chef"?"Rangé dans Foodies":"Rangé dans Shakies"), 350);
   if(target==="shakies"){
     const d=newDraft(); d.nom=title.slice(0,40); d.src=im.url; d.desc=imp.platform?`Recette trouvée sur ${imp.platform}.`:""; if(p.steps.length) d.tip=p.steps.join(" ").slice(0,120);
     if(p.found) d.ing=p.ing.map(x=>{ const [q,u]=x.qn?toShakieUnit(x.qn,x.u):[1,""]; return {q,u,n:x.item.slice(0,60)}; });
     d.imp=imp; state.draft=d; push("create");
   } else {
     const d=ckNewDraft(); d.n=title.slice(0,80); d.src=im.url;
-    if(p.found){ d.i=p.ing.map(x=>({item:x.item.slice(0,80),q:x.q})); if(p.steps.length) d.s=p.steps; }
+    if(p.found){ d.i=p.ing.map(x=>({item:x.item.slice(0,80),q:x.q}));
+      if(p.steps.length) d.s=p.steps;
+      else if(p.rest){ d.s=[p.rest.slice(0,1200)]; imp.rawStep=true; } } // pas d'étapes reconnues : le texte restant plutôt qu'une étape vide
     d.imp=imp; state.ckdraft=d; push("ckedit");
   }
 }
@@ -738,45 +750,110 @@ async function readLink(url){
   return {platform, title, text, partial};
 }
 // analyse d'une description : titre, ingrédients, étapes
-const QTY_RE = /^((?:\d+[.,/]?\d*|[½¼¾⅓⅔])(?:\s*(?:à|-|–)\s*\d+[.,]?\d*)?)\s*(kg|g|gr|grammes?|mg|l|cl|ml|dl|c\.?\s?à\s?s\.?|c\.?\s?à\s?c\.?|càs|cas|càc|cac|cs|cc|cuill[eè]res?(?: à (?:soupe|café))?|tbsp|tsp|tablespoons?|teaspoons?|cups?|tasses?|verres?|oz|lbs?|pinc[eé]es?|pinch|gousses?|cloves?|tranches?|slices?|bottes?|poign[eé]es?|sachets?|bo[iî]tes?|cans?|pi[eè]ces?|feuilles?)?\.?\s+(?:de\s+|d['’]\s*|of\s+)?(.+)$/i;
-function cleanLine(s){ return s.replace(/^[\s\-–—•·*▪◾◽▫️✅✔☑️➡️👉🔸🔹⭐️🌟✨💛❤️🧡💚💙💜🖤🤍🥄🍴🔥📌📍👇]+/u,"").replace(/#[\p{L}\d_]+/gu,"").replace(/\s+/g," ").trim(); }
+// quantité en tête de ligne : « 200 g », « 200g. », « 1 c. a c. », « 1 cuil. à soupe », « 1 1/2 cups », « 2-3 gousses », « ½ »…
+const QTY_NUM = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?\s*[½¼¾⅓⅔]?|[½¼¾⅓⅔])(?:\s*(?:à|-|–|to)\s*\d+(?:[.,]\d+)?)?`;
+const QTY_UNIT = String.raw`(?:c(?:uill?(?:[eè]re)?s?)?\.?\s*(?:à|a)\s*\.?\s*(?:s(?:oupe)?|c(?:af[eé])?)\b\.?|cuill?(?:[eè]re)?s?\.?(?:\s*(?:à|a)\s*(?:soupe|caf[eé]))?|c[àa]s|c[àa]c|cs|cc|tbsps?|tbs|tsps?|tablespoons?|teaspoons?|kgs?|grammes?|grams?|gr|g|mg|cl|ml|dl|l|cups?|tasses?|verres?|glass(?:es)?|oz|lbs?|pinc[eé]es?|pinch(?:es)?|gousses?|cloves?|tranches?|slices?|bottes?|bouquets?|branches?|brins?|poign[eé]es?|handfuls?|sachets?|bo[iî]tes?|cans?|pi[eè]ces?|feuilles?|leaves|scoops?|dosettes?|filets?|zestes?|morceaux?|knobs?|dash(?:es)?|splash)`;
+const QTY_RE = new RegExp(String.raw`^(${QTY_NUM})\s*(?:(${QTY_UNIT})\.?(?=[\s,:]|$))?\s*(?:de\s+|d['’]\s*|of\s+)?(?=[\p{L}(«"'])(.+)$`, "iu");
+// quantité en fin de ligne, seulement dans une liste d'ingrédients : « Farine : 200 g », « Lait 250ml »
+const QTY_TAIL = new RegExp(String.raw`^(\p{L}.*?)[\s:–\-<>~≈]+(${QTY_NUM})\s*(?:(${QTY_UNIT})\.?)?\s*$`, "iu");
+// une étape : verbe à l'impératif ou à l'infinitif en tête (« Faire revenir », « Ajoute le lait », « Blend until smooth »)
+const STEP_FR = /^(?:(?:puis|ensuite|enfin|et|apr[eè]s|d[ée]but)\s*,?\s+)?(?:(?:mix|m[ée]lang|ajout|vers|coup|[ée]minc|hach|[ée]pluch|pel|r[âa]p|laiss|plac|chauff|r[ée]chauff|enfourn|d[ée]coup|pr[ée]chauff|fouett|incorpor|remu|[ée]goutt|dress|saupoudr|assaisonn|port|r[ée]serv|rinc|napp|arros|grill|dor|mijot|d[ée]glac|retourn|badigeonn|[ée]tal|roul|form|d[ée]cor|film|congel|d[ée]pos|tartin|lav|press|d[ée]moul|go[ûu]t|sal|poivr|marin|[ée]miett|filtr|ajust|rectifi|parsem|ferm|coul|poch|r[ée]frig[ée]r|termin|commenc|continu|[ée]cras|pass|plong|zest|piqu|essor|monte|mont|gliss|retir|enlev|[ôo]t|pos|tranch|fourr|cisel|concass|d[ée]tail|cuisin|caram[ée]lis|rissol|saut|fum|r[ée]gal|d[ée]gust|lanc|allum)(?:er|ez)\b|(?:mixe|m[ée]lange|ajoute|verse|coupe|laisse|place|chauffe|enfourne|fouette|incorpore|remue|[ée]goutte|dresse|saupoudre|assaisonne|porte|r[ée]serve|rince|arrose|retourne|[ée]tale|roule|forme|d[ée]pose|tartine|presse|go[ûu]te|sale|marine|parsème|ferme|plonge|retire|enl[eè]ve|pose|tranche|d[ée]coupe|[ée]mince|hache|[ée]pluche|r[âa]pe|pr[ée]chauffe|pr[ée]pare|d[ée]guste|r[ée]gale)(?=\s+(?:le|la|les|l['’]|un|une|tout|bien|ensuite|à|au|aux|dans|sur|avec|ton|ta|tes|tous|toutes|en|puis|pendant|jusqu|ça|ce|cette|ces|mon|ma|mes|doucement|lentement|vite)\b|\s*$)|(?:cui(?:re|sez|s)|fai(?:re|tes|s)|mett(?:re|ez)|mets|serv(?:ir|ez|s)|batt(?:re|ez)|bats|frire|r[ée]part(?:ir|issez|is)|fond(?:re|ez|s)|couvr(?:ir|ez|e)|refroid(?:ir|issez|is)|blanch(?:ir|issez|is)|rempl(?:ir|issez|is)|garn(?:ir|issez|is)|r[ôo]t(?:ir|issez|is)|sort(?:ir|ez|s)|r[ée]dui(?:re|sez|s)|ouvr(?:ir|ez|e)|pren(?:dre|ez|ds)|d[ée]cor(?:er|ez|e))\b)/i;
+const STEP_EN = /^(?:(?:then|next|finally|now|and)\s*,?\s+)?(?:brown|mix|blend|add|pour(?!\s+\d)|cook|bake|stir|heat|preheat|serve|place|put|cut|chop|slice|dice|combine|whisk|fold|top|garnish|season|let|leave|transfer|bring|simmer|boil|fry|roast|grill|sprinkle|drizzle|enjoy|freeze|chill|refrigerate|spread|roll|shape|cover|remove|drain|rinse|peel|grate|mince|melt|beat|mash|spoon|layer|sear|saut[ée]|toss|marinate|squeeze|wash|start|cream|knead|whip|scoop|pulse|process|microwave|air.?fry|flip|turn|dip|coat|arrange|assemble|divide|form|press|line|grease)\b/i;
+const STEP_JUNK = /^(?:follow|abonne|like|partage|share|comment|save (?:this|it)|enregistre|link in bio|lien en bio|tag |identifie|n'h[ée]site|dis.moi|tell me)\b|^(?:enjoy|bon app[ée]tit|merci|thanks?|thank you)\W*$/i;
+const edLetters = s => String(s).replace(/[^\p{L}]/gu,"").length;
+// verbe conjugué non listé : « Écrase les bananes… », « Saisis la viande… » (au moins 4 mots, suivi d'un article)
+const STEP_ANY = /^[\p{L}’']{3,}(?:e|es|ez|er|ir|re|is)\s+(?:le|la|les|l['’]|un|une|des|tout|bien|ensuite)\s+\S+\s+\S/iu;
+function isStepLine(l){ return (STEP_FR.test(l) || STEP_ANY.test(l) || (STEP_EN.test(l) && l.split(/\s+/).length>=3)) && !QTY_RE.test(l); }
+function cleanLine(s){
+  return String(s)
+    .replace(/(\d)\uFE0F?\u20E3/gu,"$1. ")                              // chiffre en emoji (keycap) -> « 1. »
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu," ") // emojis (contenu décoratif)
+    .replace(/#[\p{L}\d_]+/gu,"").replace(/(^|\s)@[\w.]+/g,"$1")         // hashtags, mentions
+    .replace(/^[\s\-–—•·*▪◾◽▫✓✔☑→➡>+=_~]+/u,"")                           // puces
+    .replace(/\s+/g," ").trim();
+}
+// titre : sans « pour 4 personnes / for 4 / serves 4 », sans « Recette : », sans ponctuation en trop
+function cleanTitle(t){
+  let s=cleanLine(t)
+    .replace(/[(\[]?\s*\b(?:pour|for|serves?|x)\s*\d+(?:\s*(?:à|-|–|to)\s*\d+)?\s*(?:personnes?|pers\.?|people|persons?|portions?|servings?|parts?)?\s*[)\]]?/gi," ")
+    .replace(/[(\[]\s*\d+\s*(?:personnes?|pers\.?|portions?|servings?)\s*[)\]]/gi," ")
+    .replace(/^recette\s*[:–-]\s*/i,"").replace(/^(?:recipe)\s*[:–-]\s*/i,"")
+    .replace(/\s+/g," ").replace(/^[\s:–\-|,.!?]+|[\s:–\-|,.!?]+$/g,"").trim();
+  return s ? s[0].toUpperCase()+s.slice(1) : "";
+}
+// unité lisible pour un plat : « c. a s. », « cuil. à soupe » -> « c. à s. »
+function normUnit(u){
+  const x=String(u||"").toLowerCase().replace(/\.$/,"");
+  if(!x) return "";
+  if(/^c[^a-z]*[àa][^a-z]*c\b|caf[eé]|^c[àa]c$|^cc$/.test(x)) return "c. à c.";
+  if(/^c[^a-z]*[àa][^a-z]*s\b|soupe|^c[àa]s$|^cs$|^cuill?/.test(x)) return "c. à s.";
+  if(/^(?:gr|grammes?|grams?)$/.test(x)) return "g";
+  return u.replace(/\.$/,"");
+}
 function parseRecipeText(raw, fallbackTitle){
-  let lines=String(raw||"").split(/\r?\n|(?<=[.!?])\s+(?=\d+[.)]\s)/).map(s=>s.trim()).filter(Boolean);
-  // listes écrites sur une ligne : « 1 cup mango, 1 banana, 1/2 cup oat milk »
-  lines=lines.flatMap(l=>{
-    if((l.match(/[,;]\s*(?:\d|[½¼¾])/g)||[]).length<2) return [l];
-    const parts=l.split(/[,;]\s*(?=\d|[½¼¾])/), first=parts[0], k=first.search(/(?:^|\s)(?:\d+[.,/]?\d*|[½¼¾])\s*[a-zéèà.]*\s+\S/i);
-    return (k>0 ? [first.slice(0,k).trim(), first.slice(k).trim()] : [first]).concat(parts.slice(1)).map(s=>s.trim()).filter(Boolean);
-  });
+  let lines=String(raw||"").replace(/(\d)\uFE0F?\u20E3/gu,"$1. ").split(/\r?\n|(?<=[.!?])\s+(?=\d+[.)]\s)/).map(s=>s.trim()).filter(Boolean);
   const ingHead=/^(ingr[ée]dients?|ingredients|what you('|’)ll need|you('|’)ll need|liste|pour \d+ (?:personnes|pers)|for \d+|serves \d+)\b/i;
-  const stepHead=/^(pr[ée]paration|[ée]tapes?|instructions?|m[ée]thode|method|directions?|steps?|how to|recette|d[ée]roul[ée])\b/i;
+  const stepHead=/^(?:pr[ée]paration|[ée]tapes?|instructions?|m[ée]thode|method|directions?|steps?|how to make(?: it)?|how to|d[ée]roul[ée]|recette)\s*(?:\([^)]*\))?\s*:?\s*$/i;
+  // listes écrites sur une ligne : « 1 cup mango, 1 banana, ice, 1/2 cup oat milk »
+  lines=lines.flatMap(l=>{
+    const head=l.match(ingHead), many=(l.match(/[,;]\s*(?:\d|[½¼¾])/g)||[]).length>=2;
+    if(!many && !(head && (l.match(/[,;]/g)||[]).length>=2)) return [l];
+    let pre="", body=l;
+    if(head){ pre=head[0]; body=l.slice(head[0].length).replace(/^[^,;]*?[:–-]\s*/,s=>(pre+=s,"")); }
+    else { const k=l.search(/(?:^|\s)(?:\d+[.,/]?\d*|[½¼¾])\s*[a-zéèà.]*\s+\S/i); if(k>0){ pre=l.slice(0,k); body=l.slice(k); } }
+    const parts=body.split(/[,;](?!\d)\s*/).map(s=>s.trim()).filter(Boolean);
+    return (head?["Ingrédients"]:pre.trim()?[pre.trim()]:[]).concat(parts);
+  });
   let mode=null; const ing=[], steps=[], other=[];
-  for(const l0 of lines){
-    const l=cleanLine(l0); if(!l) continue;
-    if(ingHead.test(l)){ mode="ing"; const rest=l.replace(ingHead,"").replace(/\([^)]*\)/g,"").replace(/^[\s:–-]+|[\s:]+$/g,""); if(rest.length>2) ing.push(rest); continue; }
-    if(stepHead.test(l) && l.length<40){ mode="step"; continue; }
-    const numStep=/^\d+\s*[.)/-]\s+\S/.test(l0.trim()) && l.length>25;
-    const looksIng=QTY_RE.test(l) && l.length<70;
-    // « Mixer 1 minute et servir » après la liste : c'est une étape, pas un ingrédient
-    const verb=/^(mix|m[ée]lang|ajout|vers|serv|blend|add |pour |cui[st]|fai[st]|coup|[ée]minc|laiss|mett|met |plac|chauff|enfourn|d[ée]coup|pr[ée]chauff|fouett|incorpor|remu|[ée]goutt|r[ée]partis|dress|saupoudr)/i.test(l) && !QTY_RE.test(l);
-    if(mode==="ing" && verb && ing.length){ steps.push(l); mode="step"; }
-    else if(mode==="ing" && !numStep && l.length<90) ing.push(l);
-    else if(mode==="step" || numStep) steps.push(l.replace(/^\d+\s*[.)/-]\s*/,""));
-    else if(looksIng) ing.push(l);
-    else other.push(l);
+  const queue=lines.slice();
+  while(queue.length){
+    const l0=queue.shift(), l=cleanLine(l0); if(!l || edLetters(l)<2) continue;
+    if(ingHead.test(l)){ mode="ing"; const rest=l.replace(ingHead,"").replace(/\([^)]*\)/g,"").replace(/^[\s:–-]+|[\s:]+$/g,""); if(rest.length>2 && QTY_RE.test(rest)) queue.unshift(rest); continue; }
+    if(stepHead.test(l)){ mode="step"; continue; }
+    if(STEP_JUNK.test(l) && l.length<80) continue;
+    // ligne numérotée : « 1. », « 2) », « Étape 3 : », « Step 4 - » (sauf « 1/2 cup… », qui est une quantité)
+    let num=null; const nm=!QTY_RE.test(l) && l.match(/^(?:(?:step|[ée]tape)\s*)?\d{1,2}\s*[.):/-]\s*(\S.*)$/i) || (!QTY_RE.test(l) && l.match(/^(?:step|[ée]tape)\s*\d{1,2}\s+(\S.*)$/i));
+    if(nm) num=nm[1];
+    const body=num ?? l, tail=!isStepLine(body) && body.length<50 && QTY_TAIL.exec(body), qty=QTY_RE.test(body) || !!(tail && tail[3]); // « Cabillaud < 500 g »
+    const stepLike = isStepLine(body) || (!qty && body.length>=60);
+    if(mode==="step"){ steps.push(body); continue; }
+    if(num!=null && !qty){ steps.push(body); mode="step"; continue; }
+    if(qty || (mode && !stepLike && body.length<90 && (mode==="ing" || (body.length<=40 && body.split(/\s+/).length<=5 && !/[!?]$/.test(body))))){
+      // « 2 tbsp honey. Blend and enjoy » : la phrase suivante repart dans la file
+      const sp=body.match(/^(.+?[^\d\s.][.!?])\s+(?=[\p{Lu}\d])(.+)$/u);
+      if(sp && edLetters(sp[1])>=3){ ing.push(sp[1]); queue.unshift(sp[2]); }
+      else ing.push(body);
+      if(!mode) mode="ing0"; // liste sans titre « Ingrédients » : les lignes courtes qui suivent en font partie (thym, sel…)
+      continue;
+    }
+    if(mode && stepLike && ing.length){ steps.push(body); mode="step"; continue; }
+    other.push(body);
   }
-  const title = (fallbackTitle && fallbackTitle.length<70 ? fallbackTitle : "") || (other[0]||"").replace(/[.!?].*$/,"").slice(0,60) || "Recette importée";
-  const cut = s => s.split(/[.!?](?:\s|$)/)[0].trim(); // « 1 tbsp honey. Blend and enjoy » -> « honey »
-  const parsed = ing.map(l=>{ const m=l.match(QTY_RE); return m ? {q:m[1]+(m[2]?" "+m[2]:""), item:cut(m[3]), qn:m[1], u:m[2]||""} : {q:"", item:cut(l), qn:"", u:""}; }).filter(x=>x.item);
-  return {title:cleanLine(title), ing:parsed, steps, found: parsed.length>=2};
+  const parsed = ing.map(l=>{
+    const tidy=s=>s.replace(/^[\s:–-]+|[\s,;:.!–-]+$/g,"").trim();
+    let m=l.match(QTY_RE);
+    if(m){ const u=m[2]||"", item=tidy(m[3]); if(edLetters(item)>=3) return {q:m[1].trim()+(u?" "+normUnit(u):""), item, qn:m[1].trim(), u}; }
+    m=l.match(QTY_TAIL);
+    if(m){ const u=m[3]||"", item=tidy(m[1]); if(edLetters(item)>=3) return {q:m[2].trim()+(u?" "+normUnit(u):""), item, qn:m[2].trim(), u}; }
+    const item=tidy(l); return {q:"", item, qn:"", u:""};
+  }).filter(x=>edLetters(x.item)>=3); // jamais un ingrédient d'une ou deux lettres (« c », « g »)
+  // titre fourni (oEmbed…) s'il dit quelque chose, sinon la première ligne libre, coupée à la fin de sa première phrase
+  const fb = fallbackTitle && fallbackTitle.length<90 && edLetters(cleanTitle(fallbackTitle).replace(/^recette\s*(?:de\s*)?/i,""))>=3 ? fallbackTitle : "";
+  const titleSrc = fb || (other[0]||"").replace(/(?<=\S{3})\s*[.!?]+(?:\s.*)?$/,"");
+  const fromOther = !fb && other.length;
+  const rest = other.slice(fromOther?1:0).join(" ").replace(/\s+/g," ").trim();
+  return {title:cleanTitle(titleSrc).slice(0,70) || "Recette importée", ing:parsed, steps, found: parsed.length>=2, rest: rest.length>=15 ? rest : ""};
 }
 // conversion vers une recette Shakies
 function toShakieUnit(qn,u){
   const s=String(qn).replace(",",".").replace("½","0.5").replace("¼","0.25").replace("¾","0.75").replace("⅓","0.33").replace("⅔","0.66");
-  const fr=s.match(/^(\d+)\s*\/\s*(\d+)$/); let q=fr ? (+fr[1])/(+fr[2]) : (parseFloat(s)||1); u=(u||"").toLowerCase();
-  if(/^(g|gr|gramm)/.test(u)) return [q,"g"]; if(u==="kg") return [q*1000,"g"]; if(u==="ml") return [q,"ml"]; if(u==="cl") return [q*10,"ml"]; if(u==="l") return [q*1000,"ml"];
-  if(/cups?|tasses?/.test(u)) return [q*240,"ml"]; if(/verres?/.test(u)) return [q*200,"ml"]; if(/oz/.test(u)) return [q*28,"g"];
-  if(/s\b|soupe|tbsp|tablespoon|cs|càs|cas/.test(u)) return [q,"c. à s."]; if(/c\b|café|tsp|teaspoon|cc|càc|cac/.test(u)) return [q,"c. à c."];
-  if(/pinc|pinch/.test(u)) return [q,"pincée"]; if(/feuille/.test(u)) return [q,"feuilles"];
+  const fr=s.match(/^(\d+)\s*\/\s*(\d+)$/), mx=s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/), rg=s.match(/^(\d+(?:\.\d+)?)\s*(?:à|-|–|to)\s*\d/);
+  let q=mx ? (+mx[1])+(+mx[2])/(+mx[3]) : fr ? (+fr[1])/(+fr[2]) : rg ? +rg[1] : (parseFloat(s)||1);
+  u=(u||"").toLowerCase().replace(/\.$/,"");
+  if(/^(g|gr|gram)/.test(u)) return [q,"g"]; if(/^kgs?$/.test(u)) return [q*1000,"g"]; if(u==="ml") return [q,"ml"]; if(u==="cl") return [q*10,"ml"]; if(u==="dl") return [q*100,"ml"]; if(u==="l") return [q*1000,"ml"];
+  if(/cups?|tasses?/.test(u)) return [q*240,"ml"]; if(/verres?|glass/.test(u)) return [q*200,"ml"]; if(/oz/.test(u)) return [q*28,"g"];
+  if(/caf[eé]|tsp|teaspoon|^cc$|^c[àa]c$|^c[^a-z]*[àa][^a-z]*c\b/.test(u)) return [q,"c. à c."];
+  if(/soupe|tbsp|tbs|tablespoon|^cs$|^c[àa]s$|^c[^a-z]*[àa][^a-z]*s\b|^cuill?/.test(u)) return [q,"c. à s."];
+  if(/pinc|pinch/.test(u)) return [q,"pincée"]; if(/feuille|leaves/.test(u)) return [q,"feuilles"];
   return [q,""];
 }

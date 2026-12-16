@@ -44,6 +44,18 @@ public class MainActivity extends Activity {
     private WebView web;
     private volatile String mainUrl = "";
     private volatile String token = "";
+    private static final int FILE_REQ = 41;
+    private ValueCallback<Uri[]> fileCb;
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == FILE_REQ && fileCb != null) {
+            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCb = null;
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,7 +73,17 @@ public class MainActivity extends Activity {
         // Le pont est injecté dans toutes les frames (iframes vidéo comprises) : il n'expose qu'une méthode,
         // qui exige un jeton donné à la seule page principale (voir giveToken).
         web.addJavascriptInterface(new Bridge(), "Android");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // <input type="file"> (photo d'un plat, restaurer une sauvegarde) : sans ceci, rien ne s'ouvre dans l'APK
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try { startActivityForResult(params.createIntent(), FILE_REQ); }
+                catch (ActivityNotFoundException e) { fileCb = null; cb.onReceiveValue(null); return false; }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {

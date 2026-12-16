@@ -95,15 +95,8 @@ function edLeave(proceed){
   edConfirm({title:"Abandonner les modifications ?", text:"Ce que tu as saisi dans cette recette sera perdu.",
     ok:"Abandonner", cancel:"Continuer à modifier", danger:true, onOk:()=>{ edDrop(); proceed(); }});
 }
-{ // le retour (barre du haut, Android) et les onglets passent par la garde
-  const back=ACTIONS.back, tab=ACTIONS.tab, appBack=window.appBack;
-  ACTIONS.back = (el,ev) => edDraft() ? edLeave(()=>back(el,ev)) : back(el,ev);
-  ACTIONS.tab = (el,ev) => edDraft() ? edLeave(()=>tab(el,ev)) : tab(el,ev);
-  window.appBack = () => {
-    if($("#sheets")?.firstElementChild) return appBack();
-    if(edDraft() && edDirty()){ edLeave(()=>appBack()); return true; }
-    return appBack();
-  };
+{ // le retour (barre du haut, Android, navigateur) et les onglets passent par la garde du routeur (js/core.js)
+  NAV.guards.push(proceed => { if(!edDraft()) return false; edLeave(proceed); return true; });
   window.addEventListener("beforeunload", e=>{ if(edDirty()){ e.preventDefault(); e.returnValue=""; } });
 }
 ACTIONS.edCancel = () => ACTIONS.back();

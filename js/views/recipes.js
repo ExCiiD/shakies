@@ -531,7 +531,7 @@ document.addEventListener("keydown", e=>{
   else if(e.key==="ArrowLeft") RV.cookGo(-1);
 }, true);
 // bouton retour Android : le mode cuisine se ferme d'abord
-{ const prevBack=window.appBack; window.appBack = () => RV.cookClose() || (prevBack ? prevBack() : false); }
+NAV.firstBack.push(() => RV.cookClose());
 
 /* ---------- minuteurs (plusieurs à la fois, visibles partout) ---------- */
 RV.timers = [];

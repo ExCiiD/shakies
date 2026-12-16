@@ -145,12 +145,18 @@ function goBack(){
   if(!p){ go(currentTab()); return; }
   state.view=p.view; render(); window.scrollTo(0, p.y||0);
 }
-ACTIONS.tab = el => {
+/* Points d'extension de la navigation, déclarés par les vues (au lieu de redéfinir les actions) :
+   NAV.firstBack : appelées au début de tout retour Android ou navigateur ; true = retour déjà traité (mode cuisine…).
+   NAV.guards    : peuvent retenir un départ (éditeur modifié : « Abandonner ? ») ; true = elles s'en chargent
+                   et appelleront proceed() si l'utilisateur confirme. */
+const NAV = { firstBack:[], guards:[] };
+function guarded(proceed){ for(const g of NAV.guards) if(g(proceed)) return; proceed(); }
+ACTIONS.tab = el => guarded(()=>{
   const id=el.dataset.id;
   if(id===state.view && !state.stack.length){ window.scrollTo({top:0, behavior:"smooth"}); return; }
   state.filter="tous"; go(id);
-};
-ACTIONS.back = () => goBack();
+});
+ACTIONS.back = () => guarded(()=>goBack());
 ACTIONS.open = el => open(el.dataset.id);
 ACTIONS.univ = el => {
   const u=el.dataset.id; if(state.univers===u) return;
@@ -161,9 +167,10 @@ ACTIONS.univ = el => {
 // Bouton retour Android : feuille ouverte, sous-vue, puis onglet Découvrir avant de quitter
 window.appBack = () => {
   if(UI.closeSheet()) return true;
-  if(viewDef().sub || state.stack.length){ goBack(); return true; }
-  if(state.view!=="discover"){ go("discover"); return true; }
-  return false;
+  for(const f of NAV.firstBack) if(f()) return true;
+  if(!(viewDef().sub || state.stack.length || state.view!=="discover")) return false;
+  guarded(()=>{ if(viewDef().sub || state.stack.length) goBack(); else go("discover"); });
+  return true;
 };
 
 /* ---------- rendu ---------- */

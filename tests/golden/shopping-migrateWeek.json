@@ -1,0 +1,213 @@
+{
+ "v3": {
+  "week": {
+   "v": 2,
+   "budget": 40,
+   "nSh": 4,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [
+    "b:oeufs",
+    "tropical"
+   ],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [
+   "tropical",
+   "tropical",
+   "berry"
+  ],
+  "ckPick": [
+   "ita-mea-carbonara-28"
+  ],
+  "storedPick": "[\"tropical\",\"tropical\",\"berry\"]",
+  "storedCkpick": "[\"ita-mea-carbonara-28\"]"
+ },
+ "v3-budget-100": {
+  "week": {
+   "v": 2,
+   "budget": null,
+   "nSh": 12,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [
+    "b:oeufs",
+    "tropical"
+   ],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [
+   "tropical",
+   "tropical",
+   "berry"
+  ],
+  "ckPick": [
+   "ita-mea-carbonara-28"
+  ],
+  "storedPick": "[\"tropical\",\"tropical\",\"berry\"]",
+  "storedCkpick": "[\"ita-mea-carbonara-28\"]"
+ },
+ "v3-avec-menu-existant": {
+  "week": {
+   "v": 2,
+   "budget": 40,
+   "nSh": 4,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [
+    "b:oeufs",
+    "tropical"
+   ],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [
+   "berry",
+   "tropical",
+   "tropical"
+  ],
+  "ckPick": [
+   "ita-mea-carbonara-28"
+  ],
+  "storedPick": "[\"berry\",\"tropical\",\"tropical\"]",
+  "storedCkpick": "[\"ita-mea-carbonara-28\"]"
+ },
+ "null": {
+  "week": {
+   "v": 2,
+   "budget": 30,
+   "nSh": 3,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [],
+  "ckPick": [],
+  "storedPick": null,
+  "storedCkpick": null
+ },
+ "undefined": {
+  "week": {
+   "v": 2,
+   "budget": 30,
+   "nSh": 3,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [],
+  "ckPick": [],
+  "storedPick": null,
+  "storedCkpick": null
+ },
+ "chaine": {
+  "week": {
+   "v": 2,
+   "budget": 30,
+   "nSh": 3,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [],
+  "ckPick": [],
+  "storedPick": null,
+  "storedCkpick": null
+ },
+ "objet-vide": {
+  "week": {
+   "v": 2,
+   "budget": 30,
+   "nSh": 3,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [],
+  "ckPick": [],
+  "storedPick": "[]",
+  "storedCkpick": "[]"
+ },
+ "champs-faux-types": {
+  "week": {
+   "v": 2,
+   "budget": 30,
+   "nSh": 3,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [],
+  "ckPick": [],
+  "storedPick": "[]",
+  "storedCkpick": "[]"
+ },
+ "weekState-v3-stocke": {
+  "week": {
+   "v": 2,
+   "budget": 40,
+   "nSh": 4,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [
+    "b:oeufs",
+    "tropical"
+   ],
+   "need": [],
+   "extra": [],
+   "store": false
+  },
+  "pick": [
+   "tropical",
+   "tropical",
+   "berry"
+  ],
+  "ckPick": [
+   "ita-mea-carbonara-28"
+  ],
+  "storedWeek": {
+   "v": 2,
+   "budget": 40,
+   "nSh": 4,
+   "nCk": 3,
+   "ckx": {},
+   "have": [],
+   "cart": [
+    "b:oeufs",
+    "tropical"
+   ],
+   "need": [],
+   "extra": [],
+   "store": false
+  }
+ }
+}

@@ -1,13 +1,11 @@
 /* Tests du moteur de quantités Foodies (js/qty-engine.js) sur toutes les recettes.
    Lancer depuis la racine du projet :  node tests/qty-engine.test.js [--show id1,id2] [--all]
    Vérifie : aucune exception, taux d'analyse, distribution des parts de base, cas fixés à la main. */
-const fs=require("fs"), vm=require("vm"), path=require("path"), assert=require("assert");
-const root=path.join(__dirname,"..");
-const ctx={window:{}, location:{protocol:"http:"}, store:{get:(k,d)=>d}, console};
-ctx.globalThis=ctx; vm.createContext(ctx);
-const load=f=>vm.runInContext(fs.readFileSync(path.join(root,f),"utf8").replace(/^const (\w+)\s*=/gm,"var $1 ="), ctx, {filename:f});
-["chefskiss-data.js","chefskiss-data2.js","chefskiss.js","js/qty-engine.js"].forEach(load);
-const QTY=ctx.QTY, D=ctx.ckData();
+// Chargement commun (tests/helpers.js) : toutes les données dans l'ordre d'index.html (chefskiss-data3.js compris),
+// js/core.js avec un localStorage vide, puis le modèle (shakies.js fournit occSplit à ckData).
+const {loadApp}=require("./helpers.js");
+const ctx=loadApp();
+const QTY=ctx.$eval("QTY"), D=ctx.ckData();
 const args=process.argv.slice(2);
 let fails=0; const check=(ok,msg)=>{ if(!ok){ fails++; console.log("  ÉCHEC : "+msg); } };
 

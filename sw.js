@@ -49,5 +49,6 @@ self.addEventListener("fetch", e => {
   if(e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if(url.origin !== self.location.origin) return; // autres sites (import TikTok…, polices, vidéos) : non interceptés
+  if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname)) return; // développement local : toujours les fichiers du disque
   e.respondWith(url.pathname.includes("/photos/") ? photo(e.request) : appFile(e));
 });

@@ -17,7 +17,7 @@ function discShakie(){
     kicker:fetesOn()&&isFete(r)?"Spécial fêtes":"Au hasard",
     meta:[TX[r.t].label, BASES[baseOf(r)].label],
     art:enter=>`<button class="cupwrap hero-cup" data-act="discReroll" aria-label="Un autre shakie">${cupSVG(r, enter)}</button>`,
-    tapWhat:"le gobelet", cta:"Je le fais", other:"Un autre shakie",
+    tapWhat:"le gobelet", cta:"Préparer", other:"Un autre shakie",
     picks:state.picks.map(id=>R.find(x=>x.id===id)).filter(Boolean).map(p=>({id:p.id, name:p.nom, meta:TX[p.t].label, bg:grad(p), emoji:p.emoji, img:""})),
   };
 }
@@ -30,13 +30,13 @@ function discDish(){
   const sub = ckSubInfo(r)?.[1];
   return {
     r, id:r.id, title:ckShort(r.n),
-    desc: ckSub(r.n) || `${r.mr}${r.op?", one pot":""} · ${plural(r.i.length,"ingrédient")}`,
+    desc: ckSub(r.n) || `${r.mr}${r.op?", un seul récipient":""} · ${plural(r.i.length,"ingrédient")}`,
     kicker:(fetesOn()&&r.occ.length?"Spécial fêtes":"Au hasard")+(sub?" · "+sub:""),
     meta:[r.cu, ckTime(r.t)],
     art:enter=> photo
-      ? `<button class="hero-photo${enter?" enter":""}" data-act="discReroll" aria-label="Un autre plat"><span class="ph-fb" style="background:${ckGrad(r)}">${r.emoji}</span><img src="${photo}" alt="${esc(ckShort(r.n))}" onerror="this.remove()"><span class="ph-credit">${icon("camera",{size:13})}${esc(credit)}</span></button>`
+      ? `<button class="hero-photo${enter?" enter":""}" data-act="discReroll" aria-label="Un autre plat"><span class="ph-fb" style="background:${ckGrad(r)}">${esc(r.emoji)}</span><img src="${esc(photo)}" alt="${esc(ckShort(r.n))}"><span class="ph-credit">${icon("camera",{size:13})}${esc(credit)}</span></button>`
       : `<button class="cupwrap platewrap hero-cup" data-act="discReroll" aria-label="Un autre plat">${plateSVG(r, enter)}</button>`,
-    tapWhat: photo ? "la photo" : "l'assiette", cta:"Je le cuisine", other:"Un autre plat",
+    tapWhat: photo ? "la photo" : "l'assiette", cta:"Cuisiner", other:"Un autre plat",
     picks:(state.ckPicks||[]).map(ckGet).filter(Boolean).map(q=>{ const g=((window.CKP||{})[q.id]||{}).g===1;
       return {id:q.id, name:ckShort(q.n), meta:`${q.cu} · ${ckTime(q.t)}`, bg:ckGrad(q), emoji:q.emoji, img:(q.photo||!g)?ckImg(q,120):""}; }),
   };
@@ -61,7 +61,7 @@ function discView(){
           ${UI.iconButton("dice",d.other,{act:"discReroll",cls:"iconbtn-lg"})}
           ${discAddBtn(d.id)}
         </div>
-        ${hint?`<p class="hero-hint">Touche ${d.tapWhat} ou secoue ton téléphone pour en changer.</p>`:""}
+        ${hint?`<p class="hero-hint">Touche ${d.tapWhat}${matchMedia("(pointer:coarse)").matches?" ou secoue ton téléphone":""} pour en changer.</p>`:""}
       </div>
       </div>
     </article>
@@ -96,7 +96,7 @@ function discRail(items){
       <button class="rail-toggle" data-act="toggleSide" aria-expanded="${open}" aria-label="${open?"Replier":"Déplier"} les suggestions" title="${open?"Replier":"Déplier"} les suggestions">${icon("sparkles",{size:18,cls:"rail-spark"})}${icon("chevron",{size:16,cls:"rail-chev"})}</button>
     </div>
     <div class="rail-list">${items.map((p,i)=>`<button class="rail-item" data-act="discOpen" data-id="${esc(p.id)}" aria-label="${esc(p.name)}" style="--i:${i}">
-      <span class="rail-tile" style="background:${p.bg}"><span class="rail-emo" aria-hidden="true">${p.emoji}</span>${p.img}</span>
+      <span class="rail-tile" style="background:${p.bg}"><span class="rail-emo" aria-hidden="true">${esc(p.emoji)}</span>${p.img}</span>
       <span class="rail-text"><span class="rail-name">${esc(p.name)}</span><span class="rail-meta">${esc(p.meta)}</span></span>
     </button>`).join("")}</div>
   </aside>`;

@@ -255,6 +255,7 @@ RV.viewShakie = r => `
         <h1 class="recipe-title">${esc(r.nom)}</h1>
         <p class="rc-sub">${esc(r.desc)}</p>
       </header>
+      ${RV.videoBlock(r)}
     </div>
     <div id="rcBody">${RV.shBody(r)}</div>
   </article>
@@ -293,6 +294,7 @@ RV.viewDish = r => {
         <h1 class="recipe-title">${esc(r.n)}</h1>
         <p class="rc-sub">${sub}</p>
       </header>
+      ${RV.videoBlock(r)}
     </div>
     <div id="rcBody">${RV.ckBody(r)}</div>
   </article>
@@ -348,6 +350,39 @@ RV.share = async r => {
 RV.copy = async text => {
   try{ if(window.Android?.copy) window.Android.copy(text); else await navigator.clipboard.writeText(text); toast("Recette copiée"); }
   catch(e){ toast("Impossible de copier ici"); }
+};
+/* ---------- vidéo source intégrée (chargée seulement au toucher) ----------
+   YouTube (Shorts compris), TikTok, Instagram : lecteur officiel ; Facebook ou lien non reconnu : lien externe seul. */
+RV.video = src => {
+  let u; try{ u=new URL(src); }catch(e){ return null; }
+  const host=u.hostname.replace(/^(www|m|vm|vt)\./,""), path=u.pathname;
+  let m;
+  if(/(^|\.)youtube\.com$|^youtube-nocookie\.com$/.test(host)){
+    if((m=path.match(/^\/shorts\/([\w-]{6,})/))) return {kind:"YouTube", url:`https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0`, vertical:true};
+    const id=u.searchParams.get("v") || (path.match(/^\/(?:embed|live|v)\/([\w-]{6,})/)||[])[1];
+    return id && /^[\w-]{6,}$/.test(id) ? {kind:"YouTube", url:`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`} : {kind:"YouTube"};
+  }
+  if(host==="youtu.be"){ const id=(path.match(/^\/([\w-]{6,})/)||[])[1]; return id ? {kind:"YouTube", url:`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`} : {kind:"YouTube"}; }
+  if(/(^|\.)tiktok\.com$/.test(host)){
+    m=path.match(/\/(?:video|v|embed(?:\/v2)?|player\/v1)\/(\d{8,})/);
+    return m ? {kind:"TikTok", url:`https://www.tiktok.com/player/v1/${m[1]}?autoplay=1&rel=0`, vertical:true} : {kind:"TikTok"};
+  }
+  if(/(^|\.)instagram\.com$/.test(host)){
+    m=path.match(/^\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]{5,})/);
+    return m ? {kind:"Instagram", url:`https://www.instagram.com/${m[1]==="p"?"p":"reel"}/${m[2]}/embed`, vertical:true, ig:true} : {kind:"Instagram"};
+  }
+  if(/(^|\.)(facebook\.com|fb\.watch|fb\.com)$/.test(host)) return {kind:"Facebook"};
+  return {kind:host};
+};
+RV.videoBlock = r => {
+  if(!r.src) return "";
+  const v=RV.video(r.src); if(!v) return "";
+  const link=`<button class="rc-video-link" data-act="rcOpenSrc">${icon("external",{size:16})}<span>Ouvrir sur ${esc(v.kind)}</span></button>`;
+  if(!v.url) return `<section class="rc-video is-link" aria-label="Vidéo source">${link}</section>`;
+  return `<section class="rc-video${v.vertical?" is-vertical":""}${v.ig?" is-ig":""}" aria-label="Vidéo source">
+    <div class="rc-video-frame idle"><button class="rc-video-poster" data-act="rcVideo" style="background:${r.n?ckGrad(r):grad(r)}">
+      <span class="rc-video-play">${icon("play",{size:22,fill:true})}</span><span class="rc-video-tx"><span class="rc-video-t">Voir la vidéo</span><span class="rc-video-k">${esc(v.kind)} · se charge au toucher</span></span></button></div>
+    ${link}</section>`;
 };
 RV.openUrl = url => { if(window.Android?.openUrl) window.Android.openUrl(url); else window.open(url,"_blank","noopener"); };
 
@@ -589,6 +624,11 @@ ACTIONS.rcMenuDo = el => {
   else if(what==="copy") RV.copy(RV.shareText(r));
   else if(what==="random") ACTIONS.randomFromDetail();
 };
+ACTIONS.rcVideo = el => {
+  const r=RV.recipe(state.id), v=r && RV.video(r.src||""); if(!v?.url) return;
+  const f=el.parentElement; f.classList.remove("idle"); f.innerHTML=`<iframe src="${esc(v.url)}" title="Vidéo source : ${esc(r.n?ckShort(r.n):r.nom)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+};
+ACTIONS.rcOpenSrc = () => { const r=RV.recipe(state.id); r?.src && RV.openUrl(r.src); };
 ACTIONS.rcCook = el => RV.cookOpen(el.dataset.id||state.id);
 ACTIONS.rcCookNext = () => RV.cookGo(1);
 ACTIONS.rcCookPrev = () => RV.cookGo(-1);

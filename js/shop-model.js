@@ -131,10 +131,24 @@ function ckRayon(n){
   return CK_RAYONS[4];
 }
 const ckNormItem = s => s.replace(/\s*\(.*?\)\s*/g," ").replace(/\s+/g," ").trim();
+// nombre de recette : « 2 », « 1.5 », « 1/2 », « 1 1/2 », « ½ », « 1½ »
+const CK_NUM="\\d+\\s+\\d+\\/\\d+|\\d+\\s*\\/\\s*\\d+|\\d+(?:\\.\\d+)?[½¼¾]?|[½¼¾]";
+const CK_FRAC={"½":.5,"¼":.25,"¾":.75};
+function ckNum(s){
+  s=s.trim(); let m;
+  if((m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return +m[1] + (+m[3] ? m[2]/m[3] : 0);
+  if((m=s.match(/^(\d+)\s*\/\s*(\d+)$/))) return +m[2] ? m[1]/m[2] : +m[1];
+  if((m=s.match(/^(\d+(?:\.\d+)?)?([½¼¾])$/))) return (m[1]?+m[1]:0)+CK_FRAC[m[2]];
+  return +s;
+}
+const CK_QTY_RE=new RegExp("^\\s*("+CK_NUM+")(?:\\s*(?:à|-|–)\\s*("+CK_NUM+"))?\\s*(kg|g|mg|l|cl|dl|ml|c[aà]s|c\\.? ?[aà] ?s\\.?|c[aà]c|c\\.? ?[aà] ?c\\.?|pi[eè]ces?|gousses?|tranches?|feuilles?|brins?|bottes?|pinc[eé]es?|poign[eé]es?|sachets?|bo[iî]tes?|bocal|bocaux|verres?|tasses?|bols?|cuill[eè]res?)?(?![a-zà-ÿ])","i");
 function ckParseQty(q){
-  const m=String(q).replace(",",".").match(/^\s*(\d+(?:\.\d+)?)(?:\s*(?:à|-)\s*\d+(?:\.\d+)?)?\s*(kg|g|mg|l|cl|dl|ml|c[aà]s|c\.? ?[aà] ?s\.?|c[aà]c|c\.? ?[aà] ?c\.?|pi[eè]ces?|gousses?|tranches?|feuilles?|brins?|bottes?|pinc[eé]es?|poign[eé]es?|sachets?|bo[iî]tes?|bocaux?|verres?|tasses?|bols?|cuill[eè]res?)?\b/i);
+  const m=String(q).replace(/(\d),(\d)/g,"$1.$2").match(CK_QTY_RE);
   if(!m) return null;
-  let v=+m[1], u=(m[2]||"pc").toLowerCase();
+  // plage « 2 à 3 » : la moyenne (comme js/qty-engine.js)
+  const lo=ckNum(m[1]), hi=m[2]!=null?ckNum(m[2]):lo;
+  let v=hi>=lo?(lo+hi)/2:lo, u=(m[3]||"pc").toLowerCase();
+  if(u==="bocaux") u="bocal";
   if(u==="kg"){v*=1000;u="g";} else if(u==="mg"){v/=1000;u="g";} else if(u==="l"){v*=1000;u="ml";} else if(u==="cl"){v*=10;u="ml";} else if(u==="dl"){v*=100;u="ml";}
   else if(/^c.?.?[aà].?s|^c[aà]s/.test(u)) u="c. à s."; else if(/^c.?.?[aà].?c|^c[aà]c/.test(u)) u="c. à c.";
   else if(/^pi[eè]ce/.test(u)) u="pc"; else u=u.replace(/s$/,"");
@@ -157,7 +171,8 @@ const BUY = [
  [/pommes? de terre|patates?(?! douce)|grenaille/i,"pdt","Pommes de terre",CK_RAYONS[0],"g",1000,"sac de 1 kg","sacs de 1 kg",1.5,150],
  [/patates? douces?/i,"patatedouce","Patates douces",CK_RAYONS[0],"g",1000,"kg","kg",2.8,300],
  [/[eé]chalote/i,"echalote","Échalotes",CK_RAYONS[0],"pc",1,"","",0.3,25],
- [/ciboule|oignons? verts?|c[eé]bette|ciboulette|oignons? nouveaux/i,"ciboule","Ciboule / ciboulette",CK_RAYONS[0],"pc",1,"botte","bottes",1.2,40],
+ [/ciboulette/i,"ciboulette","Ciboulette",CK_RAYONS[0],"pc",1,"botte","bottes",1.2,40],
+ [/ciboule|oignons? verts?|c[eé]bette|oignons? nouveaux/i,"ciboule","Ciboule",CK_RAYONS[0],"pc",1,"botte","bottes",1.2,40],
  [/oignon/i,"oignon","Oignons",CK_RAYONS[0],"pc",1,"","",0.3,150],
  [/\bail\b|gousses? d.ail/i,"ail","Ail",CK_RAYONS[0],"pc",10,"tête d'ail","têtes d'ail",0.6,5],
  [/tomates? cerises?/i,"tomcerise","Tomates cerises",CK_RAYONS[0],"g",250,"barquette de 250 g","barquettes de 250 g",2.0,15],
@@ -234,6 +249,40 @@ function buyHit(name){
   if(m && m[1] && CAT[m[1]]) return CAT[m[1]][1]===PL ? [null,"placard"] : [null,"="+m[1]];
   return null;
 }
+// « A ou B » : le premier produit cité (« Bœuf ou poulet » -> bœuf), sinon le nom entier
+function ckBuyHit(name){
+  const alt=name.split(/\s+ou\s+/i);
+  return (alt.length>1 && alt[0].trim() && buyHit(alt[0])) || buyHit(name);
+}
+// ingrédient facultatif : jamais acheté, il va au placard « à vérifier »
+const CK_OPT=/\b(?:optionnel(?:le)?s?|facultati(?:f|ve)s?|optional)\b/i;
+const ckCap = s => s ? s[0].toUpperCase()+s.slice(1) : s;
+// sel et poivre sous un seul nom au placard (« Pincée de sel », « Poivre noir du moulin »…)
+function ckPlacardName(n){
+  const s=n.toLowerCase();
+  if(/\bpoivre\b/.test(s) && !/\bsel\b|sichuan|se-?tchouan|timut|rose|baies|long\b|vert|cayenne/.test(s)) return "Poivre";
+  if(/\bsel\b|fleur de sel/.test(s) && !/poivre|c[eé]leri|\bail\b|nitrit|sels? min/.test(s)) return "Sel";
+  return ckCap(n);
+}
+// découpe au premier niveau (hors parenthèses)
+function ckSplitTop(s, re){
+  const out=[]; let depth=0, cur="";
+  for(const ch of s){ if(ch==="(") depth++; else if(ch===")") depth=Math.max(0,depth-1);
+    if(!depth && re.test(ch)){ out.push(cur); cur=""; } else cur+=ch; }
+  out.push(cur); return out.map(x=>x.trim()).filter(Boolean);
+}
+const CK_SPICE_QTY=new RegExp("^(?:"+CK_NUM+")\\s*(?:(?:c[aà]s|c[aà]c|c\\.? ?[aà] ?[sc]\\.?|pinc[eé]es?|pointes?|b[aâ]tons?|clous?|g|grammes?)(?![a-zà-ÿ]))?\\s*(?:de\\s+|d['’]\\s*)?","i");
+// « Épices : 2 càs piment doux, 1 càs cumin moulu » -> [{nom:"Piment doux"}, {nom:"Cumin moulu"}] (+ opt si facultatif)
+function ckSpiceParts(item){
+  const m=String(item).match(/^\s*[ée]pices\b[^:]{0,20}:\s*(.+)$/i); if(!m) return null;
+  return ckSplitTop(m[1].replace(/(\d),(\d)/g,"$1.$2").replace(/,/g,";"), /;/).map(part=>{
+    const opt=CK_OPT.test(part);
+    let s=ckNormItem(part).replace(/\s+(ou|et)$/i,"").trim();
+    const stripped=s.replace(CK_SPICE_QTY,"").trim();
+    if(stripped && !/^[ée]pices?\b/i.test(stripped)) s=stripped;
+    return {nom:ckCap(s), opt};
+  }).filter(x=>x.nom);
+}
 // quantité de recette -> unité de base de l'article
 function toBase(base, pack, pcW, p){
   if(!p) return pack*0.5; // « au goût » : on compte un demi-lot
@@ -243,38 +292,54 @@ function toBase(base, pack, pcW, p){
   if(/^(sachet|bo[iî]te|bocal|bocaux|paquet)/.test(u)) return v*pack;
   return base==="pc" ? v : v*(pcW||100); // pièces, gousses, tranches, bottes…
 }
-function packWord(e, n){ return e.w ? `${n} ${n>1?e.wp:e.w}` : `${n}`; }
+// « 2 bottes », « 1 barquette de 500 g » ; sans mot de lot : « 4 pièces »
+function packWord(e, n){ return e.w ? `${n} ${n>1?e.wp:e.w}` : `${n} ${n>1?"pièces":"pièce"}`; }
 function regionPrice(rayon, prix){ const m=REGIONS[state.region]?.mult||{}; return prix*(m[rayon] ?? m[CK_RAYONS[3]] ?? 1); }
+// montants au centime : la liste, son total et le texte partagé affichent les mêmes chiffres
+const cents = v => Math.round(v*100)/100;
 
 // Liste fusionnée : shakies (catalogue Shakies) + plats (catalogue d'achat), un seul article par produit.
 // pplOf(id) -> nombre de personnes pour ce plat (quantités mises à l'échelle par js/qty-engine.js) ; sans pplOf : recette d'origine
+// Placard (« à vérifier ») : sel, épices, huiles… et les ingrédients facultatifs (jamais achetés ni comptés).
 function buildMerged(shPlan, ckPlan, pplOf){
   const catNeed={}, buy={}, placard={}, other={};
+  // placard : clé = nom en minuscules ; un article facultatif ne l'est plus s'il est aussi demandé sans condition
+  const toPlacard = (n, opt) => { const nom=ckPlacardName(n), k=nom.toLowerCase(), o=opt && nom!=="Sel" && nom!=="Poivre";
+    if(placard[k]) placard[k].opt = placard[k].opt && o; else placard[k]={nom, opt:o}; };
   (shPlan||[]).forEach(id=>{ const n=needFor(id); for(const k in n) catNeed[k]=(catNeed[k]||0)+n[k]; });
   (ckPlan||[]).forEach(id=>{ const r=ckGet(id); if(!r) return;
     const N = pplOf && typeof QTY!=="undefined" ? pplOf(id) : null;
-    r.i.forEach(([item,q],k)=>{ const n=ckNormItem(item); if(!n || /^eau\b(?! de)/i.test(n)) return;
-      let p=ckParseQty(q); const hit=buyHit(n);
+    r.i.forEach(([item,q],k)=>{
+      const spices=ckSpiceParts(item);
+      if(spices){ const lineOpt=CK_OPT.test(String(q??"")); spices.forEach(s=>toPlacard(s.nom, s.opt||lineOpt)); return; }
+      const n=ckNormItem(item); if(!n || /^eau\b(?! de)/i.test(n)) return;
+      if(CK_OPT.test(item+" "+(q??""))){ toPlacard(n, true); return; }
+      let p=ckParseQty(q); const hit=ckBuyHit(n);
       if(p && N){ const f=QTY.shopFactor(r,k,N); if(f!==1) p={...p, v:p.v*f}; }
       if(!hit){ const k=n.toLowerCase(); (other[k]||(other[k]={nom:n,rayon:ckRayon(n)})); return; }
-      if(hit[1]==="placard"){ placard[n.toLowerCase()]=n; return; }
+      if(hit[1]==="placard"){
+        // « Sel fin et Poivre noir du moulin » -> Sel, Poivre (seulement si chaque partie est du placard)
+        const parts=n.split(/\s*[,+]\s*|\s+et\s+/i).filter(Boolean);
+        if(parts.length>1 && parts.every(x=>ckBuyHit(x)?.[1]==="placard")) parts.forEach(x=>toPlacard(x,false)); else toPlacard(n,false);
+        return; }
       if(hit[1][0]==="="){ const k=hit[1].slice(1), c=CAT[k]; catNeed[k]=(catNeed[k]||0)+toBase(c[2]==="feuilles"?"pc":c[2], c[3], c[6]?c[6]:(c[2]==="pc"?null:150), p); return; }
       const [,key,nom,rayon,base,pack,w,wp,prix,pcW]=hit;
       const e=buy[key]||(buy[key]={key,nom,rayon,base,pack,w,wp,prix,pcW,need:0});
       e.need+=toBase(base,pack,pcW,p); }); });
   const items=[]; let total=0, lo=0, hi=0;
   for(const k in catNeed){ const c=cat(k);
-    if(c.staple){ placard[c.nom.toLowerCase()]=c.nom; continue; }
+    if(c.staple){ toPlacard(c.nom,false); continue; }
     const packs=Math.max(1,Math.ceil(catNeed[k]/c.pack-0.05));
-    const it={k,nom:c.nom,rayon:c.rayon,qty:`${packs} × ${c.label}`,cost:packs*c.prix,lo:packs*c.lo,hi:packs*c.hi,saison:c.saison,volatile:c.volatile};
+    const it={k,nom:c.nom,rayon:c.rayon,qty:`${packs} × ${c.label}`,cost:cents(packs*c.prix),lo:cents(packs*c.lo),hi:cents(packs*c.hi),saison:c.saison,volatile:c.volatile};
     items.push(it); total+=it.cost; lo+=it.lo; hi+=it.hi; }
-  for(const k in buy){ const e=buy[k], packs=Math.max(1,Math.ceil(e.need/e.pack-0.05)), cost=packs*regionPrice(e.rayon,e.prix);
+  for(const k in buy){ const e=buy[k], packs=Math.max(1,Math.ceil(e.need/e.pack-0.05)), cost=cents(packs*regionPrice(e.rayon,e.prix));
     items.push({k:"b:"+k,nom:e.nom,rayon:e.rayon,qty:packWord(e,packs),cost,lo:cost,hi:cost}); total+=cost; lo+=cost; hi+=cost; }
   for(const k in other){ const e=other[k]; items.push({k:"o:"+k,nom:e.nom,rayon:e.rayon===CK_RAYONS[5]?CK_RAYONS[4]:e.rayon,qty:"",cost:null}); }
   const names=new Set(items.map(i=>i.nom.toLowerCase()));
-  Object.values(placard).forEach(n=>{ if(!names.has(n.toLowerCase())){ names.add(n.toLowerCase()); items.push({k:"p:"+n.toLowerCase(),nom:n,rayon:CK_RAYONS[5],qty:"",cost:null,staple:true}); } });
+  Object.entries(placard).forEach(([k,{nom,opt}])=>{ if(!names.has(k)){ names.add(k);
+    items.push({k:"p:"+k,nom:opt?nom+" (facultatif)":nom,rayon:CK_RAYONS[5],qty:"",cost:null,staple:true,...(opt?{optional:true}:{})}); } });
   items.sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
-  return {items,total,lo,hi,count:items.filter(i=>!i.staple).length,unknown:items.filter(i=>!i.staple&&i.cost==null).length};
+  return {items,total:cents(total),lo:cents(lo),hi:cents(hi),count:items.filter(i=>!i.staple).length,unknown:items.filter(i=>!i.staple&&i.cost==null).length};
 }
 
 // Rôle d'une recette Foodies dans le menu (groupes de CK_GROUPS, chefskiss.js) :
@@ -330,10 +395,13 @@ function migrateWeek(old){
   }
   return w;
 }
+const okExtra = x => !!x && typeof x==="object" && typeof x.nom==="string" && !!x.nom.trim();
 function weekState(){
   let w=state.week;
   if(!w || w.v!==2){ w=state.week=migrateWeek(w); store.set("week",w); }
   for(const f of ["have","cart","need","extra"]) if(!Array.isArray(w[f])) w[f]=[];
+  // articles libres abîmés (null, sans nom…) : ignorés plutôt que de casser la liste
+  if(!w.extra.every(okExtra)) w.extra=w.extra.filter(okExtra);
   if(!w.ckx || typeof w.ckx!=="object") w.ckx={};
   return w;
 }
@@ -374,7 +442,7 @@ function weekLists(){
 function computeWeekLists(w, M=buildMerged(state.pick, weekDishes(), dishPeople)){
   // copie : la fusion mémorisée n'est jamais modifiée
   const L={...M, items:M.items.slice()};
-  w.extra.forEach(x=>L.items.push({k:"x:"+x.id, nom:x.nom, rayon:x.rayon, qty:"", cost:null, extra:true}));
+  w.extra.filter(okExtra).forEach(x=>L.items.push({k:"x:"+(x.id??x.nom), nom:x.nom, rayon:ALL_RAYONS.includes(x.rayon)?x.rayon:CK_RAYONS[4], qty:"", cost:null, extra:true}));
   // placard à racheter : passe dans la liste à acheter
   L.items=L.items.map(i=>i.staple && w.need.includes(i.k) ? {...i, staple:false, needed:true, rayon:CK_RAYONS[4]} : i);
   // les états suivent l'article tant qu'il reste dans la liste

@@ -38,16 +38,16 @@ const MILKS = ["lait","vegetal","amande","avoine","coco","noisette","soja","riz"
 function liquidKind(n){
   n=n.toLowerCase();
   if(/végétal/.test(n)) return "vegetal";
-  if(/lait de noisette|boisson noisette/.test(n)) return "noisette";
-  if(/lait de soja|boisson soja/.test(n)) return "soja";
-  if(/lait de riz|boisson riz/.test(n)) return "riz";
-  if(/(lait|boisson) d'amande/.test(n)) return "amande";
-  if(/(lait|boisson) d'avoine/.test(n)) return "avoine";
-  if(/lait de coco|boisson coco/.test(n)) return "coco";
-  if(/^lait/.test(n)) return "lait";
-  if(/^jus/.test(n)) return "jus";
-  if(/^eau|thé|café|limonade/.test(n)) return "eau";
-  if(/yaourt|fromage|petit-suisse|skyr/.test(n)) return "yaourt";
+  if(/lait de noisette|boisson noisette|hazelnut milk/.test(n)) return "noisette";
+  if(/lait de soja|boisson soja|soy ?milk/.test(n)) return "soja";
+  if(/lait de riz|boisson riz|rice milk/.test(n)) return "riz";
+  if(/(lait|boisson) d'amande|almond milk/.test(n)) return "amande";
+  if(/(lait|boisson) d'avoine|oat ?milk/.test(n)) return "avoine";
+  if(/lait de coco|boisson coco|coconut milk/.test(n)) return "coco";
+  if(/^lait|^(whole |skim |semi-skimmed )?milk\b/.test(n)) return "lait";
+  if(/^jus|juice\b/.test(n)) return "jus";
+  if(/^eau|thé|café|limonade|^water\b|\btea\b|coffee/.test(n)) return "eau";
+  if(/yaourt|fromage|petit-suisse|skyr|yog(h)?urt|kefir/.test(n)) return "yaourt";
   return null;
 }
 const baseMemo={};

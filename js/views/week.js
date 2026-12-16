@@ -28,8 +28,8 @@ const wkCountLabel = (rec, times, word=false) => times>rec ? `${plural(rec,"rece
 
 /* ---------- Menu ---------- */
 function wkThumb(r, sh){
-  return sh ? `<span class="wk-thumb" style="background:${grad(r)}">${r.emoji}</span>`
-    : `<span class="wk-thumb" style="background:${ckGrad(r)}"><span>${r.emoji}</span>${ckImg(r,120)}</span>`;
+  return sh ? `<span class="wk-thumb" style="background:${grad(r)}">${esc(r.emoji)}</span>`
+    : `<span class="wk-thumb" style="background:${ckGrad(r)}"><span>${esc(r.emoji)}</span>${ckImg(r,120)}</span>`;
 }
 function wkMenuRow(id, n, sh){
   const r = sh ? R.find(x=>x.id===id) : ckGet(id); if(!r) return "";
@@ -486,7 +486,7 @@ function wkAddExtra(form){
   const ni=app.querySelector("form[data-wkadd] input"); if(ni) ni.focus({preventScroll:true});
 }
 ACTIONS.wkExtraDel = el => {
-  const w=weekState(), id=el.dataset.id.slice(2), i=w.extra.findIndex(x=>x.id===id); if(i<0) return;
+  const w=weekState(), id=el.dataset.id.slice(2), i=w.extra.findIndex(x=>String(x.id??x.nom)===id); if(i<0) return;
   const it=w.extra[i]; w.extra.splice(i,1); saveWeek(); keepY(render);
   toast(`${it.nom} supprimé`,{action:"Annuler", onAction:()=>{ weekState().extra.splice(i,0,it); saveWeek(); keepY(render); }});
 };

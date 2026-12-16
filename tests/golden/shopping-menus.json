@@ -9,9 +9,9 @@
    "ckpick": []
   },
   "list": {
-   "total": 35.59,
-   "lo": 33.49,
-   "hi": 35.59,
+   "total": 35.6,
+   "lo": 33.5,
+   "hi": 35.6,
    "unknown": 0,
    "counts": {
     "items": 16,
@@ -137,7 +137,7 @@
   },
   "weekText": {
    "simple": "Ananas Victoria (à congeler) (1 × ananas)\nBananes (3 × banane)\nCitrons (1 × citron)\nCitrons verts (1 × citron vert)\nConcombre (1 × concombre)\nEau de coco (1 × brique 1 L)\nFruits rouges surgelés (1 × sachet 500 g)\nJeunes pousses d'épinard (1 × sachet 125 g)\nJus d'orange (1 × brique 1 L)\nLait (1 × brique 1 L)\nLait de coco (1 × boîte 400 ml)\nMangues (à congeler) (1 × mangue)\nMenthe fraîche (1 × botte)\nMiel (1 × pot 250 g)\nPommes (3 × pomme)\nYaourt grec (1 × pot 500 g)",
-   "detail": "🛒 Courses de la semaine — 16 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Bananes — 3 × banane (≈ 1,05 €)\n☐ Citrons — 1 × citron (≈ 0,60 €)\n☐ Citrons verts — 1 × citron vert (≈ 0,25 €)\n☐ Concombre — 1 × concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 × sachet 125 g (≈ 1,92 €)\n☐ Mangues (à congeler) — 1 × mangue (≈ 1,50 €)\n☐ Menthe fraîche — 1 × botte (≈ 1,44 €)\n☐ Pommes — 3 × pomme (≈ 2,25 €)\n\n❄️ Surgelés\n☐ Fruits rouges surgelés — 1 × sachet 500 g (≈ 5,25 €)\n\n🥛 Frais\n☐ Lait — 1 × brique 1 L (≈ 1,49 €)\n☐ Yaourt grec — 1 × pot 500 g (≈ 3,10 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 × brique 1 L (≈ 3,50 €)\n☐ Jus d'orange — 1 × brique 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 × boîte 400 ml (≈ 2,00 €)\n☐ Miel — 1 × pot 250 g (≈ 4,73 €)\n\n💶 Total ≈ 35,59 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise\n• 🥤 Berry Blast\n• 🥤 Green Detox"
+   "detail": "🛒 Courses de la semaine — 16 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Bananes — 3 × banane (≈ 1,05 €)\n☐ Citrons — 1 × citron (≈ 0,60 €)\n☐ Citrons verts — 1 × citron vert (≈ 0,25 €)\n☐ Concombre — 1 × concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 × sachet 125 g (≈ 1,92 €)\n☐ Mangues (à congeler) — 1 × mangue (≈ 1,50 €)\n☐ Menthe fraîche — 1 × botte (≈ 1,44 €)\n☐ Pommes — 3 × pomme (≈ 2,25 €)\n\n❄️ Surgelés\n☐ Fruits rouges surgelés — 1 × sachet 500 g (≈ 5,25 €)\n\n🥛 Frais\n☐ Lait — 1 × brique 1 L (≈ 1,49 €)\n☐ Yaourt grec — 1 × pot 500 g (≈ 3,11 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 × brique 1 L (≈ 3,50 €)\n☐ Jus d'orange — 1 × brique 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 × boîte 400 ml (≈ 2,00 €)\n☐ Miel — 1 × pot 250 g (≈ 4,73 €)\n\n💶 Total ≈ 35,60 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise\n• 🥤 Berry Blast\n• 🥤 Green Detox"
   }
  },
  "3-plats": {
@@ -150,16 +150,16 @@
    ]
   },
   "list": {
-   "total": 46.04,
-   "lo": 46.04,
-   "hi": 46.04,
+   "total": 50.76,
+   "lo": 50.76,
+   "hi": 50.76,
    "unknown": 1,
    "counts": {
-    "items": 20,
+    "items": 23,
     "buy": 17,
     "toBuy": 17,
     "left": 17,
-    "placard": 3
+    "placard": 6
    },
    "items": [
     {
@@ -168,6 +168,13 @@
      "rayon": "🥬 Fruits & légumes",
      "qty": "1 tête d'ail",
      "cost": 0.72
+    },
+    {
+     "k": "b:boeuf",
+     "nom": "Bœuf / veau",
+     "rayon": "🥩 Boucherie",
+     "qty": "1 barquette de 500 g",
+     "cost": 12.15
     },
     {
      "k": "p:bouillon de bœuf",
@@ -199,8 +206,8 @@
      "cost": 1.08
     },
     {
-     "k": "p:épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
-     "nom": "Épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
+     "k": "p:cumin moulu",
+     "nom": "Cumin moulu",
      "rayon": "🧂 Placard (vérifie que tu en as)",
      "qty": "",
      "cost": null,
@@ -231,8 +238,24 @@
      "k": "b:oignon",
      "nom": "Oignons",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "4",
+     "qty": "4 pièces",
      "cost": 1.44
+    },
+    {
+     "k": "p:origan",
+     "nom": "Origan",
+     "rayon": "🧂 Placard (vérifie que tu en as)",
+     "qty": "",
+     "cost": null,
+     "staple": true
+    },
+    {
+     "k": "p:paprika fumé",
+     "nom": "Paprika fumé",
+     "rayon": "🧂 Placard (vérifie que tu en as)",
+     "qty": "",
+     "cost": null,
+     "staple": true
     },
     {
      "k": "b:parmesan",
@@ -249,8 +272,16 @@
      "cost": 1.62
     },
     {
-     "k": "p:poivre noir en grains",
-     "nom": "Poivre noir en grains",
+     "k": "p:piment doux",
+     "nom": "Piment doux",
+     "rayon": "🧂 Placard (vérifie que tu en as)",
+     "qty": "",
+     "cost": null,
+     "staple": true
+    },
+    {
+     "k": "p:poivre",
+     "nom": "Poivre",
      "rayon": "🧂 Placard (vérifie que tu en as)",
      "qty": "",
      "cost": null,
@@ -260,7 +291,7 @@
      "k": "b:poivron",
      "nom": "Poivrons",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "1",
+     "qty": "1 pièce",
      "cost": 0.96
     },
     {
@@ -269,13 +300,6 @@
      "rayon": "🥬 Fruits & légumes",
      "qty": "1 sac de 1 kg",
      "cost": 1.8
-    },
-    {
-     "k": "b:poulet",
-     "nom": "Poulet",
-     "rayon": "🥩 Boucherie",
-     "qty": "1 barquette de 500 g",
-     "cost": 7.43
     },
     {
      "k": "b:riz",
@@ -308,8 +332,8 @@
    ]
   },
   "weekText": {
-   "simple": "Ail (1 tête d'ail)\nCarottes (1 × sachet 1 kg)\nChocolat (1 tablette de 200 g)\nConcentré de tomate (1 petite boîte)\nHaricots / fèves (2 boîtes de 400 g)\nLardons / pancetta (1 barquette de 200 g)\nŒufs (1 boîte de 6)\nOignons (4)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nPoivrons (1)\nPommes de terre (1 sac de 1 kg)\nPoulet (1 barquette de 500 g)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais\nTomates en boîte (pulpe, concassées) (1 boîte de 400 g)\nViande hachée (1 barquette de 500 g)",
-   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ail — 1 tête d'ail (≈ 0,72 €)\n☐ Carottes — 1 × sachet 1 kg (≈ 1,56 €)\n☐ Oignons — 4 (≈ 1,44 €)\n☐ Poivrons — 1 (≈ 0,96 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n☐ Poulet — 1 barquette de 500 g (≈ 7,43 €)\n☐ Viande hachée — 1 barquette de 500 g (≈ 6,75 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Chocolat — 1 tablette de 200 g (≈ 2,97 €)\n☐ Concentré de tomate — 1 petite boîte (≈ 1,08 €)\n☐ Haricots / fèves — 2 boîtes de 400 g (≈ 2,70 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n☐ Tomates en boîte (pulpe, concassées) — 1 boîte de 400 g (≈ 1,35 €)\n\n🧂 À vérifier au placard\n☐ Bouillon de bœuf\n☐ Épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé\n☐ Poivre noir en grains\n\n💶 Total ≈ 46,04 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Curry Rice Japonais (pour 4)\n• 🍽️ Chili con Carne Maison (pour 4)"
+   "simple": "Ail (1 tête d'ail)\nBœuf / veau (1 barquette de 500 g)\nCarottes (1 × sachet 1 kg)\nChocolat (1 tablette de 200 g)\nConcentré de tomate (1 petite boîte)\nHaricots / fèves (2 boîtes de 400 g)\nLardons / pancetta (1 barquette de 200 g)\nŒufs (1 boîte de 6)\nOignons (4 pièces)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nPoivrons (1 pièce)\nPommes de terre (1 sac de 1 kg)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais\nTomates en boîte (pulpe, concassées) (1 boîte de 400 g)\nViande hachée (1 barquette de 500 g)",
+   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ail — 1 tête d'ail (≈ 0,72 €)\n☐ Carottes — 1 × sachet 1 kg (≈ 1,56 €)\n☐ Oignons — 4 pièces (≈ 1,44 €)\n☐ Poivrons — 1 pièce (≈ 0,96 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Bœuf / veau — 1 barquette de 500 g (≈ 12,15 €)\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n☐ Viande hachée — 1 barquette de 500 g (≈ 6,75 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Chocolat — 1 tablette de 200 g (≈ 2,97 €)\n☐ Concentré de tomate — 1 petite boîte (≈ 1,08 €)\n☐ Haricots / fèves — 2 boîtes de 400 g (≈ 2,70 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n☐ Tomates en boîte (pulpe, concassées) — 1 boîte de 400 g (≈ 1,35 €)\n\n🧂 À vérifier au placard\n☐ Bouillon de bœuf\n☐ Cumin moulu\n☐ Origan\n☐ Paprika fumé\n☐ Piment doux\n☐ Poivre\n\n💶 Total ≈ 50,76 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Curry Rice Japonais (pour 4)\n• 🍽️ Chili con Carne Maison (pour 4)"
   }
  },
  "melange": {
@@ -326,15 +350,15 @@
    ]
   },
   "list": {
-   "total": 63.86,
-   "lo": 61.06,
-   "hi": 63.86,
+   "total": 57.11,
+   "lo": 54.31,
+   "hi": 57.11,
    "unknown": 0,
    "counts": {
-    "items": 22,
-    "buy": 19,
-    "toBuy": 19,
-    "left": 19,
+    "items": 21,
+    "buy": 18,
+    "toBuy": 18,
+    "left": 18,
     "placard": 3
    },
    "items": [
@@ -374,8 +398,8 @@
      "cost": 4.05
     },
     {
-     "k": "b:ciboule",
-     "nom": "Ciboule / ciboulette",
+     "k": "b:ciboulette",
+     "nom": "Ciboulette",
      "rayon": "🥬 Fruits & légumes",
      "qty": "2 bottes",
      "cost": 2.88
@@ -458,24 +482,24 @@
      "cost": 1.62
     },
     {
-     "k": "p:pincée de sel",
-     "nom": "Pincée de sel",
+     "k": "p:poivre",
+     "nom": "Poivre",
      "rayon": "🧂 Placard (vérifie que tu en as)",
      "qty": "",
      "cost": null,
      "staple": true
     },
     {
-     "k": "p:poivre noir en grains",
-     "nom": "Poivre noir en grains",
+     "k": "p:rhum ambré, bière ou fleur d'oranger",
+     "nom": "Rhum ambré, bière ou fleur d'oranger (facultatif)",
      "rayon": "🧂 Placard (vérifie que tu en as)",
      "qty": "",
      "cost": null,
      "staple": true
     },
     {
-     "k": "p:sel fin et poivre noir du moulin",
-     "nom": "Sel fin et Poivre noir du moulin",
+     "k": "p:sel",
+     "nom": "Sel",
      "rayon": "🧂 Placard (vérifie que tu en as)",
      "qty": "",
      "cost": null,
@@ -487,19 +511,12 @@
      "rayon": "🥫 Épicerie",
      "qty": "1 paquet de 1 kg",
      "cost": 1.62
-    },
-    {
-     "k": "b:alcool",
-     "nom": "Vin / alcool de cuisine",
-     "rayon": "🥫 Épicerie",
-     "qty": "1 bouteille",
-     "cost": 6.75
     }
    ]
   },
   "weekText": {
-   "simple": "Ananas Victoria (à congeler) (1 × ananas)\nBananes (6 × banane)\nBeurre (1 bloc de 200 g)\nBeurre de cacahuète (1 × pot 350 g)\nCacao non sucré (1 × boîte 250 g)\nCiboule / ciboulette (2 bottes)\nCitrons verts (1 × citron vert)\nFarine (1 paquet de 1 kg)\nFlocons d'avoine (1 × paquet 500 g)\nJus d'orange (1 × brique 1 L)\nLait (1 × brique 1 L)\nLait de coco (1 × boîte 400 ml)\nLardons / pancetta (1 barquette de 200 g)\nMangues (à congeler) (2 × mangue)\nŒufs (4 boîtes de 6)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nSucre (1 paquet de 1 kg)\nVin / alcool de cuisine (1 bouteille)",
-   "detail": "🛒 Courses de la semaine — 19 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Bananes — 6 × banane (≈ 2,10 €)\n☐ Ciboule / ciboulette — 2 bottes (≈ 2,88 €)\n☐ Citrons verts — 1 × citron vert (≈ 0,25 €)\n☐ Mangues (à congeler) — 2 × mangue (≈ 3,00 €)\n\n🥩 Boucherie\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n\n🥛 Frais\n☐ Beurre — 1 bloc de 200 g (≈ 2,97 €)\n☐ Lait — 1 × brique 1 L (≈ 1,49 €)\n☐ Œufs — 4 boîtes de 6 (≈ 12,96 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Beurre de cacahuète — 1 × pot 350 g (≈ 4,05 €)\n☐ Cacao non sucré — 1 × boîte 250 g (≈ 4,05 €)\n☐ Farine — 1 paquet de 1 kg (≈ 1,35 €)\n☐ Flocons d'avoine — 1 × paquet 500 g (≈ 1,62 €)\n☐ Jus d'orange — 1 × brique 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 × boîte 400 ml (≈ 2,00 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Sucre — 1 paquet de 1 kg (≈ 1,62 €)\n☐ Vin / alcool de cuisine — 1 bouteille (≈ 6,75 €)\n\n🧂 À vérifier au placard\n☐ Pincée de sel\n☐ Poivre noir en grains\n☐ Sel fin et Poivre noir du moulin\n\n💶 Total ≈ 63,85 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise ×2\n• 🥤 Peanut Power\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Omelette Baveuse aux Fines Herbes (pour 4)\n• 🍽️ Pâte à Crêpes Parfaite (pour 4)"
+   "simple": "Ananas Victoria (à congeler) (1 × ananas)\nBananes (6 × banane)\nBeurre (1 bloc de 200 g)\nBeurre de cacahuète (1 × pot 350 g)\nCacao non sucré (1 × boîte 250 g)\nCiboulette (2 bottes)\nCitrons verts (1 × citron vert)\nFarine (1 paquet de 1 kg)\nFlocons d'avoine (1 × paquet 500 g)\nJus d'orange (1 × brique 1 L)\nLait (1 × brique 1 L)\nLait de coco (1 × boîte 400 ml)\nLardons / pancetta (1 barquette de 200 g)\nMangues (à congeler) (2 × mangue)\nŒufs (4 boîtes de 6)\nParmesan / pecorino (2 morceaux de 100 g)\nPâtes (1 paquet de 500 g)\nSucre (1 paquet de 1 kg)",
+   "detail": "🛒 Courses de la semaine — 18 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Bananes — 6 × banane (≈ 2,10 €)\n☐ Ciboulette — 2 bottes (≈ 2,88 €)\n☐ Citrons verts — 1 × citron vert (≈ 0,25 €)\n☐ Mangues (à congeler) — 2 × mangue (≈ 3,00 €)\n\n🥩 Boucherie\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n\n🥛 Frais\n☐ Beurre — 1 bloc de 200 g (≈ 2,97 €)\n☐ Lait — 1 × brique 1 L (≈ 1,49 €)\n☐ Œufs — 4 boîtes de 6 (≈ 12,96 €)\n☐ Parmesan / pecorino — 2 morceaux de 100 g (≈ 6,75 €)\n\n🥫 Épicerie\n☐ Beurre de cacahuète — 1 × pot 350 g (≈ 4,05 €)\n☐ Cacao non sucré — 1 × boîte 250 g (≈ 4,05 €)\n☐ Farine — 1 paquet de 1 kg (≈ 1,35 €)\n☐ Flocons d'avoine — 1 × paquet 500 g (≈ 1,62 €)\n☐ Jus d'orange — 1 × brique 1 L (≈ 2,43 €)\n☐ Lait de coco — 1 × boîte 400 ml (≈ 2,00 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Sucre — 1 paquet de 1 kg (≈ 1,62 €)\n\n🧂 À vérifier au placard\n☐ Poivre\n☐ Rhum ambré, bière ou fleur d'oranger (facultatif)\n☐ Sel\n\n💶 Total ≈ 57,11 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Tropical Sunrise ×2\n• 🥤 Peanut Power\n• 🍽️ Vraies Pâtes Carbonara (pour 4)\n• 🍽️ Omelette Baveuse aux Fines Herbes (pour 4)\n• 🍽️ Pâte à Crêpes Parfaite (pour 4)"
   }
  },
  "plat-x2": {
@@ -520,11 +537,11 @@
    "hi": 29.73,
    "unknown": 0,
    "counts": {
-    "items": 10,
+    "items": 13,
     "buy": 8,
     "toBuy": 8,
     "left": 8,
-    "placard": 2
+    "placard": 5
    },
    "items": [
     {
@@ -557,8 +574,8 @@
      "cost": 1.08
     },
     {
-     "k": "p:épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
-     "nom": "Épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
+     "k": "p:cumin moulu",
+     "nom": "Cumin moulu",
      "rayon": "🧂 Placard (vérifie que tu en as)",
      "qty": "",
      "cost": null,
@@ -575,14 +592,38 @@
      "k": "b:oignon",
      "nom": "Oignons",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "4",
+     "qty": "4 pièces",
      "cost": 1.44
+    },
+    {
+     "k": "p:origan",
+     "nom": "Origan",
+     "rayon": "🧂 Placard (vérifie que tu en as)",
+     "qty": "",
+     "cost": null,
+     "staple": true
+    },
+    {
+     "k": "p:paprika fumé",
+     "nom": "Paprika fumé",
+     "rayon": "🧂 Placard (vérifie que tu en as)",
+     "qty": "",
+     "cost": null,
+     "staple": true
+    },
+    {
+     "k": "p:piment doux",
+     "nom": "Piment doux",
+     "rayon": "🧂 Placard (vérifie que tu en as)",
+     "qty": "",
+     "cost": null,
+     "staple": true
     },
     {
      "k": "b:poivron",
      "nom": "Poivrons",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "2",
+     "qty": "2 pièces",
      "cost": 1.92
     },
     {
@@ -602,8 +643,8 @@
    ]
   },
   "weekText": {
-   "simple": "Ail (1 tête d'ail)\nChocolat (1 tablette de 200 g)\nConcentré de tomate (1 petite boîte)\nHaricots / fèves (4 boîtes de 400 g)\nOignons (4)\nPoivrons (2)\nTomates en boîte (pulpe, concassées) (2 boîtes de 400 g)\nViande hachée (2 barquettes de 500 g)",
-   "detail": "🛒 Courses de la semaine — 8 articles\n\n🥬 Fruits & légumes\n☐ Ail — 1 tête d'ail (≈ 0,72 €)\n☐ Oignons — 4 (≈ 1,44 €)\n☐ Poivrons — 2 (≈ 1,92 €)\n\n🥩 Boucherie\n☐ Viande hachée — 2 barquettes de 500 g (≈ 13,50 €)\n\n🥫 Épicerie\n☐ Chocolat — 1 tablette de 200 g (≈ 2,97 €)\n☐ Concentré de tomate — 1 petite boîte (≈ 1,08 €)\n☐ Haricots / fèves — 4 boîtes de 400 g (≈ 5,40 €)\n☐ Tomates en boîte (pulpe, concassées) — 2 boîtes de 400 g (≈ 2,70 €)\n\n🧂 À vérifier au placard\n☐ Bouillon de bœuf\n☐ Épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé\n\n💶 Total ≈ 29,73 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🍽️ Chili con Carne Maison (pour 4) ×2"
+   "simple": "Ail (1 tête d'ail)\nChocolat (1 tablette de 200 g)\nConcentré de tomate (1 petite boîte)\nHaricots / fèves (4 boîtes de 400 g)\nOignons (4 pièces)\nPoivrons (2 pièces)\nTomates en boîte (pulpe, concassées) (2 boîtes de 400 g)\nViande hachée (2 barquettes de 500 g)",
+   "detail": "🛒 Courses de la semaine — 8 articles\n\n🥬 Fruits & légumes\n☐ Ail — 1 tête d'ail (≈ 0,72 €)\n☐ Oignons — 4 pièces (≈ 1,44 €)\n☐ Poivrons — 2 pièces (≈ 1,92 €)\n\n🥩 Boucherie\n☐ Viande hachée — 2 barquettes de 500 g (≈ 13,50 €)\n\n🥫 Épicerie\n☐ Chocolat — 1 tablette de 200 g (≈ 2,97 €)\n☐ Concentré de tomate — 1 petite boîte (≈ 1,08 €)\n☐ Haricots / fèves — 4 boîtes de 400 g (≈ 5,40 €)\n☐ Tomates en boîte (pulpe, concassées) — 2 boîtes de 400 g (≈ 2,70 €)\n\n🧂 À vérifier au placard\n☐ Bouillon de bœuf\n☐ Cumin moulu\n☐ Origan\n☐ Paprika fumé\n☐ Piment doux\n\n💶 Total ≈ 29,73 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🍽️ Chili con Carne Maison (pour 4) ×2"
   }
  },
  "plat-ppl": {
@@ -623,9 +664,9 @@
    }
   },
   "list": {
-   "total": 47.35,
-   "lo": 45.95,
-   "hi": 47.35,
+   "total": 56.8,
+   "lo": 55.4,
+   "hi": 56.8,
    "unknown": 1,
    "counts": {
     "items": 18,
@@ -641,6 +682,13 @@
      "rayon": "🥬 Fruits & légumes",
      "qty": "1 × ananas",
      "cost": 3
+    },
+    {
+     "k": "b:boeuf",
+     "nom": "Bœuf / veau",
+     "rayon": "🥩 Boucherie",
+     "qty": "2 barquettes de 500 g",
+     "cost": 24.3
     },
     {
      "k": "carotte",
@@ -702,7 +750,7 @@
      "k": "b:oignon",
      "nom": "Oignons",
      "rayon": "🥬 Fruits & légumes",
-     "qty": "4",
+     "qty": "4 pièces",
      "cost": 1.44
     },
     {
@@ -720,8 +768,8 @@
      "cost": 1.62
     },
     {
-     "k": "p:poivre noir en grains",
-     "nom": "Poivre noir en grains",
+     "k": "p:poivre",
+     "nom": "Poivre",
      "rayon": "🧂 Placard (vérifie que tu en as)",
      "qty": "",
      "cost": null,
@@ -742,13 +790,6 @@
      "cost": 1.8
     },
     {
-     "k": "b:poulet",
-     "nom": "Poulet",
-     "rayon": "🥩 Boucherie",
-     "qty": "2 barquettes de 500 g",
-     "cost": 14.85
-    },
-    {
      "k": "b:riz",
      "nom": "Riz",
      "rayon": "🥫 Épicerie",
@@ -765,12 +806,12 @@
    ]
   },
   "weekText": {
-   "simple": "Ananas Victoria (à congeler) (1 × ananas)\nCarottes (1 × sachet 1 kg)\nCitrons (1 × citron)\nConcombre (1 × concombre)\nEau de coco (1 × brique 1 L)\nJeunes pousses d'épinard (1 × sachet 125 g)\nLardons / pancetta (1 barquette de 200 g)\nMenthe fraîche (1 × botte)\nŒufs (1 boîte de 6)\nOignons (4)\nParmesan / pecorino (1 morceau de 100 g)\nPâtes (1 paquet de 500 g)\nPommes (3 × pomme)\nPommes de terre (1 sac de 1 kg)\nPoulet (2 barquettes de 500 g)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais",
-   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Carottes — 1 × sachet 1 kg (≈ 1,56 €)\n☐ Citrons — 1 × citron (≈ 0,60 €)\n☐ Concombre — 1 × concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 × sachet 125 g (≈ 1,92 €)\n☐ Menthe fraîche — 1 × botte (≈ 1,44 €)\n☐ Oignons — 4 (≈ 1,44 €)\n☐ Pommes — 3 × pomme (≈ 2,25 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n☐ Poulet — 2 barquettes de 500 g (≈ 14,85 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 1 morceau de 100 g (≈ 3,38 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 × brique 1 L (≈ 3,50 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n\n🧂 À vérifier au placard\n☐ Poivre noir en grains\n\n💶 Total ≈ 47,35 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Green Detox\n• 🍽️ Curry Rice Japonais (pour 8)\n• 🍽️ Vraies Pâtes Carbonara (pour 2)"
+   "simple": "Ananas Victoria (à congeler) (1 × ananas)\nBœuf / veau (2 barquettes de 500 g)\nCarottes (1 × sachet 1 kg)\nCitrons (1 × citron)\nConcombre (1 × concombre)\nEau de coco (1 × brique 1 L)\nJeunes pousses d'épinard (1 × sachet 125 g)\nLardons / pancetta (1 barquette de 200 g)\nMenthe fraîche (1 × botte)\nŒufs (1 boîte de 6)\nOignons (4 pièces)\nParmesan / pecorino (1 morceau de 100 g)\nPâtes (1 paquet de 500 g)\nPommes (3 × pomme)\nPommes de terre (1 sac de 1 kg)\nRiz (1 paquet de 1 kg)\nRoux de curry japonais",
+   "detail": "🛒 Courses de la semaine — 17 articles\n\n🥬 Fruits & légumes\n☐ Ananas Victoria (à congeler) — 1 × ananas (≈ 3,00 €)\n☐ Carottes — 1 × sachet 1 kg (≈ 1,56 €)\n☐ Citrons — 1 × citron (≈ 0,60 €)\n☐ Concombre — 1 × concombre (≈ 1,08 €)\n☐ Jeunes pousses d'épinard — 1 × sachet 125 g (≈ 1,92 €)\n☐ Menthe fraîche — 1 × botte (≈ 1,44 €)\n☐ Oignons — 4 pièces (≈ 1,44 €)\n☐ Pommes — 3 × pomme (≈ 2,25 €)\n☐ Pommes de terre — 1 sac de 1 kg (≈ 1,80 €)\n\n🥩 Boucherie\n☐ Bœuf / veau — 2 barquettes de 500 g (≈ 24,30 €)\n☐ Lardons / pancetta — 1 barquette de 200 g (≈ 2,97 €)\n\n🥛 Frais\n☐ Œufs — 1 boîte de 6 (≈ 3,24 €)\n☐ Parmesan / pecorino — 1 morceau de 100 g (≈ 3,38 €)\n\n🥫 Épicerie\n☐ Eau de coco — 1 × brique 1 L (≈ 3,50 €)\n☐ Pâtes — 1 paquet de 500 g (≈ 1,62 €)\n☐ Riz — 1 paquet de 1 kg (≈ 2,70 €)\n☐ Roux de curry japonais\n\n🧂 À vérifier au placard\n☐ Poivre\n\n💶 Total ≈ 56,80 € · prix indicatifs, La Réunion\n\n🍽️ Au menu\n• 🥤 Green Detox\n• 🍽️ Curry Rice Japonais (pour 8)\n• 🍽️ Vraies Pâtes Carbonara (pour 2)"
   }
  },
  "buildMerged-sans-ppl": {
-  "total": 52.79,
+  "total": 57.51,
   "count": 17,
   "unknown": 1,
   "items": [
@@ -780,6 +821,13 @@
     "rayon": "🥬 Fruits & légumes",
     "qty": "1 tête d'ail",
     "cost": 0.72
+   },
+   {
+    "k": "b:boeuf",
+    "nom": "Bœuf / veau",
+    "rayon": "🥩 Boucherie",
+    "qty": "1 barquette de 500 g",
+    "cost": 12.15
    },
    {
     "k": "p:bouillon de bœuf",
@@ -811,8 +859,8 @@
     "cost": 1.08
    },
    {
-    "k": "p:épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
-    "nom": "Épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
+    "k": "p:cumin moulu",
+    "nom": "Cumin moulu",
     "rayon": "🧂 Placard (vérifie que tu en as)",
     "qty": "",
     "cost": null,
@@ -843,8 +891,24 @@
     "k": "b:oignon",
     "nom": "Oignons",
     "rayon": "🥬 Fruits & légumes",
-    "qty": "4",
+    "qty": "4 pièces",
     "cost": 1.44
+   },
+   {
+    "k": "p:origan",
+    "nom": "Origan",
+    "rayon": "🧂 Placard (vérifie que tu en as)",
+    "qty": "",
+    "cost": null,
+    "staple": true
+   },
+   {
+    "k": "p:paprika fumé",
+    "nom": "Paprika fumé",
+    "rayon": "🧂 Placard (vérifie que tu en as)",
+    "qty": "",
+    "cost": null,
+    "staple": true
    },
    {
     "k": "b:parmesan",
@@ -861,8 +925,16 @@
     "cost": 1.62
    },
    {
-    "k": "p:poivre noir en grains",
-    "nom": "Poivre noir en grains",
+    "k": "p:piment doux",
+    "nom": "Piment doux",
+    "rayon": "🧂 Placard (vérifie que tu en as)",
+    "qty": "",
+    "cost": null,
+    "staple": true
+   },
+   {
+    "k": "p:poivre",
+    "nom": "Poivre",
     "rayon": "🧂 Placard (vérifie que tu en as)",
     "qty": "",
     "cost": null,
@@ -872,7 +944,7 @@
     "k": "b:poivron",
     "nom": "Poivrons",
     "rayon": "🥬 Fruits & légumes",
-    "qty": "1",
+    "qty": "1 pièce",
     "cost": 0.96
    },
    {
@@ -881,13 +953,6 @@
     "rayon": "🥬 Fruits & légumes",
     "qty": "1 sac de 1 kg",
     "cost": 1.8
-   },
-   {
-    "k": "b:poulet",
-    "nom": "Poulet",
-    "rayon": "🥩 Boucherie",
-    "qty": "1 barquette de 500 g",
-    "cost": 7.43
    },
    {
     "k": "b:riz",
@@ -920,7 +985,7 @@
   ]
  },
  "buildMerged-ppl-4": {
-  "total": 46.04,
+  "total": 50.76,
   "count": 17,
   "unknown": 1,
   "items": [
@@ -930,6 +995,13 @@
     "rayon": "🥬 Fruits & légumes",
     "qty": "1 tête d'ail",
     "cost": 0.72
+   },
+   {
+    "k": "b:boeuf",
+    "nom": "Bœuf / veau",
+    "rayon": "🥩 Boucherie",
+    "qty": "1 barquette de 500 g",
+    "cost": 12.15
    },
    {
     "k": "p:bouillon de bœuf",
@@ -961,8 +1033,8 @@
     "cost": 1.08
    },
    {
-    "k": "p:épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
-    "nom": "Épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé",
+    "k": "p:cumin moulu",
+    "nom": "Cumin moulu",
     "rayon": "🧂 Placard (vérifie que tu en as)",
     "qty": "",
     "cost": null,
@@ -993,8 +1065,24 @@
     "k": "b:oignon",
     "nom": "Oignons",
     "rayon": "🥬 Fruits & légumes",
-    "qty": "4",
+    "qty": "4 pièces",
     "cost": 1.44
+   },
+   {
+    "k": "p:origan",
+    "nom": "Origan",
+    "rayon": "🧂 Placard (vérifie que tu en as)",
+    "qty": "",
+    "cost": null,
+    "staple": true
+   },
+   {
+    "k": "p:paprika fumé",
+    "nom": "Paprika fumé",
+    "rayon": "🧂 Placard (vérifie que tu en as)",
+    "qty": "",
+    "cost": null,
+    "staple": true
    },
    {
     "k": "b:parmesan",
@@ -1011,8 +1099,16 @@
     "cost": 1.62
    },
    {
-    "k": "p:poivre noir en grains",
-    "nom": "Poivre noir en grains",
+    "k": "p:piment doux",
+    "nom": "Piment doux",
+    "rayon": "🧂 Placard (vérifie que tu en as)",
+    "qty": "",
+    "cost": null,
+    "staple": true
+   },
+   {
+    "k": "p:poivre",
+    "nom": "Poivre",
     "rayon": "🧂 Placard (vérifie que tu en as)",
     "qty": "",
     "cost": null,
@@ -1022,7 +1118,7 @@
     "k": "b:poivron",
     "nom": "Poivrons",
     "rayon": "🥬 Fruits & légumes",
-    "qty": "1",
+    "qty": "1 pièce",
     "cost": 0.96
    },
    {
@@ -1031,13 +1127,6 @@
     "rayon": "🥬 Fruits & légumes",
     "qty": "1 sac de 1 kg",
     "cost": 1.8
-   },
-   {
-    "k": "b:poulet",
-    "nom": "Poulet",
-    "rayon": "🥩 Boucherie",
-    "qty": "1 barquette de 500 g",
-    "cost": 7.43
    },
    {
     "k": "b:riz",

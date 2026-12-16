@@ -44,12 +44,12 @@
   "u": "c. à c."
  },
  "1/2": {
-  "v": 1,
+  "v": 0.5,
   "u": "pc"
  },
  "1/2 boîte (environ 100g)": {
-  "v": 1,
-  "u": "pc"
+  "v": 0.5,
+  "u": "boîte"
  },
  "au goût": null,
  "Au goût": null,
@@ -58,11 +58,11 @@
   "u": "gousse"
  },
  "2 à 3 gousses": {
-  "v": 2,
+  "v": 2.5,
   "u": "gousse"
  },
  "2-3 pièces": {
-  "v": 2,
+  "v": 2.5,
   "u": "pc"
  },
  "4 pièces": {
@@ -129,6 +129,6 @@
  },
  "1 bocal": {
   "v": 1,
-  "u": "pc"
+  "u": "bocal"
  }
 }

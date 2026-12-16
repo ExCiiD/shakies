@@ -73,6 +73,79 @@ T.golden("shopping-menus", out);
   const eq = (q, v, u) => { const r = c.ckParseQty(q); T.check(r && Math.abs(r.v - v) < 1e-9 && r.u === u, `ckParseQty("${q}") = ${JSON.stringify(r)}, attendu {v:${v},u:"${u}"}`); };
   eq("200 g",200,"g"); eq("1,5 kg",1500,"g"); eq("50cl",500,"ml"); eq("2 càs",2,"c. à s."); eq("3 gousses",3,"gousse"); eq("4 pièces",4,"pc");
   T.check(c.ckParseQty("au goût") === null, "au goût -> null");
+  // fractions, plages (moyenne, comme js/qty-engine.js), bocal
+  eq("1/2",0.5,"pc"); eq("1/2 boîte (environ 100g)",0.5,"boîte"); eq("1 1/2 càs",1.5,"c. à s."); eq("½",0.5,"pc");
+  eq("2 à 3 gousses",2.5,"gousse"); eq("2-3 pièces",2.5,"pc"); eq("1 bocal",1,"bocal"); eq("2 bocaux",2,"bocal");
+  eq("1 lot",1,"pc"); eq("1 litre",1,"pc");
+}
+
+/* ---------- 2 bis. Constats corrigés (assertions strictes) ---------- */
+{
+  // recettes d'essai ajoutées au catalogue Foodies (ckData) du contexte
+  const c = loadApp();
+  const fake = (id, i) => ({id, n:"Essai "+id, grp:"plat", i});
+  const RECS = {
+    "t-opt":   fake("t-opt",   [["Rhum ambré, bière ou fleur d'oranger","1 càs (optionnel)"], ["Graines de sésame (optionnel)","2 càs"], ["Feta émiettée (facultatif)","50g"], ["Farine","250g"]]),
+    "t-ou":    fake("t-ou",    [["Bœuf (paleron) ou poulet","500g"]]),
+    "t-epices":fake("t-epices",[["Épices : 2 càs piment doux, 1 càs cumin moulu, 1 càc origan, 1 càc paprika fumé","1 lot"],
+                                ["Épices : Paprika doux (1 càs), Cumin moulu (1 càc), Harissa ou piment (optionnel)","1 lot"],
+                                ["Pincée de sel","1"], ["Sel fin et Poivre noir du moulin","Au goût"], ["Poivre noir en grains","1 càc"]]),
+    "t-cib":   fake("t-cib",   [["Ciboulette","1 botte"], ["Ciboule ciselée","1 botte"], ["Chou chinois","4 pièces"]]),
+  };
+  c.$eval("ckData()").push(...Object.values(RECS));
+  const L = ids => c.buildMerged([], ids);
+  const by = (M, k) => M.items.find(i => i.k === k);
+  // facultatif : au placard, ni acheté ni compté
+  {
+    const M = L(["t-opt"]);
+    T.check(!by(M,"b:alcool"), "facultatif : pas de bouteille d'alcool achetée");
+    T.check(!M.items.some(i => !i.staple && /s[eé]same|feta|rhum/i.test(i.nom)), "facultatif : aucun article acheté pour sésame / feta / rhum");
+    T.check(M.items.some(i => i.staple && /^Rhum ambré.*\(facultatif\)$/.test(i.nom)), "facultatif : rhum au placard, marqué (facultatif)");
+    T.check(M.total === by(M,"b:farine").cost, `facultatif : total = farine seule (${M.total})`);
+  }
+  // « A ou B » : le premier produit cité
+  {
+    const M = L(["t-ou"]);
+    T.check(by(M,"b:boeuf") && !by(M,"b:poulet"), "« Bœuf ou poulet » -> Bœuf, pas Poulet");
+  }
+  // ligne « Épices : … » découpée ; sel et poivre regroupés
+  {
+    const M = L(["t-epices"]), pl = M.items.filter(i => i.staple).map(i => i.nom);
+    for(const n of ["Piment doux","Cumin moulu","Origan","Paprika fumé","Paprika doux","Sel","Poivre","Harissa ou piment (facultatif)"])
+      T.check(pl.includes(n), `placard : « ${n} » attendu (obtenu : ${pl.join(", ")})`);
+    T.check(!pl.some(n => /:/.test(n)), "placard : plus de ligne « Épices : … » entière");
+    T.check(pl.filter(n => /sel/i.test(n)).length === 1 && pl.filter(n => /poivre/i.test(n)).length === 1, `placard : un seul Sel et un seul Poivre (${pl.join(", ")})`);
+    T.check(M.total === 0 && M.items.every(i => i.staple), "épices : rien à acheter");
+  }
+  // Ciboule et ciboulette séparées ; quantité sans mot de lot : « 4 pièces »
+  {
+    const M = L(["t-cib"]);
+    T.check(by(M,"b:ciboule")?.nom === "Ciboule" && by(M,"b:ciboulette")?.nom === "Ciboulette", "Ciboule et Ciboulette séparées");
+    T.check(by(M,"b:chou")?.qty === "4 pièces", `Chou : « 4 pièces » (obtenu « ${by(M,"b:chou")?.qty} »)`);
+    T.check(by(M,"b:ciboule")?.qty === "1 botte", "Ciboule : « 1 botte »");
+  }
+}
+
+/* ---------- 2 ter. Arrondi identique (liste, total, texte partagé) et articles libres abîmés ---------- */
+for(const name of Object.keys(MENUS)){
+  const m = MENUS[name], c = loadApp({storage:{pick:m.pick, ckpick:m.ckpick, week:weekOf(m.week)}});
+  const L = c.weekLists(), detail = c.weekText("detail", false);
+  T.check(L.items.every(i => i.cost == null || Math.round(i.cost*100) === i.cost*100 || Math.abs(Math.round(i.cost*100) - i.cost*100) < 1e-6), `${name} : coûts au centime`);
+  const shown = L.toBuy.reduce((s,i) => s + (i.cost == null ? 0 : Math.round(i.cost*100)), 0) / 100;
+  const eurTxt = v => v.toFixed(2).replace(".", ",") + " €";
+  T.check(detail.includes(`Total ≈ ${eurTxt(shown)}`), `${name} : total du texte = somme des montants affichés (${eurTxt(shown)})`);
+  T.check(eurTxt(L.total) === eurTxt(shown), `${name} : total de la liste (${eurTxt(L.total)}) = somme affichée (${eurTxt(shown)})`);
+}
+{
+  const c = loadApp({storage:{ckpick:["mex-mea-chili-55"], week:weekOf({extra:[null, {}, {id:"a"}, {id:"b", nom:42}, "x", {id:"ok", nom:"Papier alu", rayon:"🥫 Épicerie"}, {nom:"Sans id"}]})}});
+  let L; try{ L = c.weekLists(); }catch(e){ T.check(false, `extra invalide : exception ${e.message}`); }
+  if(L){
+    const ex = L.items.filter(i => i.extra);
+    T.check(ex.length === 2 && ex.some(i => i.nom === "Papier alu") && ex.some(i => i.nom === "Sans id"), `extra invalide ignoré (gardés : ${ex.map(i=>i.nom).join(", ")})`);
+    T.check(ex.every(i => i.rayon), "extra : rayon par défaut");
+    let txt; try{ txt = c.weekText("detail", false); }catch(e){ T.check(false, `weekText avec extra invalide : ${e.message}`); }
+    T.check(txt && txt.includes("Papier alu"), "weekText : article libre présent");
+  }
 }
 
 /* ---------- 3. ckRayon ---------- */

@@ -538,7 +538,7 @@ function impPreview(im){
 function viewImport(){
   const im=state.imp||(state.imp=impNew());
   impSplit(im);
-  const pv=impPreview(im), clip=!!navigator.clipboard?.readText;
+  const pv=impPreview(im), clip=impCanRead();
   return `
   ${UI.largeTitle("Importer", {sub:"Un lien TikTok, Instagram, Facebook ou YouTube, ou le texte d'une recette."})}
   <div class="ed-imp-field">
@@ -549,6 +549,7 @@ function viewImport(){
       ${im.src?UI.iconButton("close","Effacer",{act:"impClear",cls:"iconbtn-sm"}):""}
     </div>
   </div>
+  <div id="impClip" aria-live="polite">${impClipHTML()}</div>
   ${im.busy?`<div class="ed-imp-busy" role="status"><span class="ed-spin"></span>Lecture de la description…</div>`:""}
   ${im.msg?`<div class="warn">${icon("info",{size:18})}<span>${im.msg}</span></div>`:""}
   ${im.needDesc?`<label class="ed-imp-desc"><span>Description de la vidéo</span>
@@ -611,9 +612,64 @@ function impGo(){
 defineView("import", {
   sub:true, backLabel:"Retour", largeTitle:true, title:"Importer",
   render: viewImport,
-  mount: () => { const t=$("#impSrc"); if(t){ edAutogrow(t); if(!state.imp.src) t.focus({preventScroll:true}); } const d=$("#impText"); if(d) edAutogrow(d); },
+  mount: () => { const t=$("#impSrc"); if(t){ edAutogrow(t); if(!state.imp.src && !impClip) t.focus({preventScroll:true}); } const d=$("#impText"); if(d) edAutogrow(d);
+    if(!state.imp.clipChecked){ state.imp.clipChecked=true; impCheckClip(); } },
 });
-ACTIONS.impOpen = () => { state.imp=impNew(); push("import"); };
+
+/* ---------- presse-papiers : « Coller la description copiée ? » ----------
+   À l'ouverture de l'import et au retour dans l'app sur cet écran, on PROPOSE (jamais de collage silencieux)
+   le contenu du presse-papiers s'il ressemble à une recette ou à un lien TikTok / Instagram / Facebook / YouTube.
+   APK : window.Android.readClipboard() (pont natif). Web : lecture auto seulement si la permission est déjà accordée ;
+   sinon le bouton « Coller » lit le presse-papiers (geste de l'utilisateur) puis montre le même aperçu. */
+let impClip=null, impClipSeen="";
+const impNativeClip = () => !!(window.Android && typeof window.Android.readClipboard === "function");
+const impCanRead = () => impNativeClip() || !!navigator.clipboard?.readText;
+function impLooksUseful(t){
+  t=String(t||"").trim(); if(t.length<4 || t.length>8000) return false;
+  const u=(t.match(/https?:\/\/\S+/)||[""])[0];
+  return (!!u && !!platformOf(u)) || parseRecipeText(t,"").found;
+}
+async function impReadClip(gesture){
+  try{
+    if(impNativeClip()) return String(window.Android.readClipboard()||"");
+    if(!navigator.clipboard?.readText) return null;
+    if(!gesture){ // sans geste : seulement si le navigateur a déjà donné la permission (pas de fenêtre surprise)
+      const p=await navigator.permissions?.query({name:"clipboard-read"}).catch(()=>null);
+      if(!p || p.state!=="granted") return null;
+    }
+    return await navigator.clipboard.readText();
+  }catch(e){ return null; }
+}
+async function impCheckClip(){
+  if(state.view!=="import" || !state.imp || state.imp.busy) return;
+  const t=(await impReadClip(false)||"").trim();
+  if(state.view!=="import" || !t || t===impClipSeen || !impLooksUseful(t)) return;
+  const im=state.imp; if(t===im.src.trim() || t===im.text.trim()) return;
+  impClip={text:t, manual:false}; impClipDraw();
+}
+function impClipHTML(){
+  if(!impClip) return "";
+  const t=impClip.text, isLink=/^https?:\/\/\S+$/.test(t), plat=isLink && platformOf(t), useful=impLooksUseful(t);
+  const lines=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean), shown=lines.slice(0,3);
+  return `<div class="ed-clip" role="region" aria-label="Presse-papiers">
+    <div class="ed-clip-head">${icon("copy",{size:18})}<b>${isLink?`Coller le lien ${plat?esc(plat)+" ":""}copié ?`:"Coller la description copiée ?"}</b></div>
+    <div class="ed-clip-prev">${shown.map(l=>`<p>${esc(l.length>90?l.slice(0,90)+"…":l)}</p>`).join("")}${lines.length>3?`<p class="more">+ ${plural(lines.length-3,"ligne")}</p>`:""}</div>
+    ${!useful?`<p class="ed-hint">Ça ne ressemble pas à une recette, mais tu peux le coller quand même.</p>`:""}
+    <div class="ed-clip-btns">${UI.button("Ignorer",{act:"impClipNo",variant:"ghost",size:"sm"})}${UI.button("Coller",{act:"impClipYes",variant:"accent",size:"sm",icon:"check"})}</div></div>`;
+}
+function impClipDraw(){ const box=$("#impClip"); if(box) box.innerHTML=impClipHTML(); }
+ACTIONS.impClipYes = () => {
+  const c=impClip; if(!c) return; impClip=null; impClipSeen=c.text;
+  const im=state.imp, isLink=/^https?:\/\/\S+$/.test(c.text);
+  if(im.needDesc && !isLink){ im.text=c.text; keepY(render); return; } // description de la vidéo déjà lue en lien
+  state.imp=impNew(c.text); state.imp.clipChecked=true; keepY(render);
+  impSplit(state.imp); if(state.imp.url && !state.imp.text) impRead();
+};
+ACTIONS.impClipNo = () => { if(impClip) impClipSeen=impClip.text; impClip=null; impClipDraw(); };
+// retour dans l'app (après avoir copié la description dans TikTok / Instagram…)
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && state.view==="import") setTimeout(impCheckClip, 250); });
+window.addEventListener("focus", ()=>{ if(state.view==="import" && impNativeClip()) impCheckClip(); });
+ACTIONS.impOpen = () => { state.imp=impNew(); impClip=null; push("import"); };
 ACTIONS.impSrc = el => { const im=state.imp; const hadUrl=im.url;
   im.src=el.value; edAutogrow(el);
   impSplit(im);
@@ -621,15 +677,20 @@ ACTIONS.impSrc = el => { const im=state.imp; const hadUrl=im.url;
   impRefresh(); };
 ACTIONS.impText = el => { state.imp.text=el.value; edAutogrow(el); impRefresh(); };
 ACTIONS.impTarget = el => { state.imp.target=el.dataset.id; impRefresh(); };
-ACTIONS.impPaste = async () => { try{ const t=await navigator.clipboard.readText(); if(!t) return toast("Le presse-papiers est vide");
-    state.imp=impNew(t); keepY(render); if(state.imp.url && !state.imp.text) impRead(); }catch(e){ toast("Colle avec un appui long dans le champ"); $("#impSrc")?.focus(); } };
-ACTIONS.impClear = () => { state.imp=impNew(); render(); $("#impSrc")?.focus(); };
+// bouton « Coller » : lecture après un geste, puis le même aperçu à confirmer
+ACTIONS.impPaste = async () => {
+  const t=await impReadClip(true);
+  if(t==null){ toast("Colle avec un appui long dans le champ"); $("#impSrc")?.focus(); return; }
+  if(!t.trim()) return toast("Le presse-papiers est vide");
+  impClip={text:t.trim(), manual:true}; impClipDraw();
+};
+ACTIONS.impClear = () => { state.imp=impNew(); state.imp.clipChecked=true; impClip=null; render(); $("#impSrc")?.focus(); };
 ACTIONS.impRead = () => impRead();
 ACTIONS.impGo = () => impGo();
 // texte partagé vers l'app depuis TikTok / Instagram / YouTube (APK) : on ouvre l'import et on lit le lien
 window.onSharedText = txt => {
   const go2 = () => {
-    state.imp=impNew(String(txt||""));
+    state.imp=impNew(String(txt||"")); impClip=null; impClipSeen=String(txt||"").trim();
     if(state.view==="import") render(); else push("import");
     impSplit(state.imp); if(state.imp.url && !state.imp.text) impRead();
   };

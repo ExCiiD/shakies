@@ -191,6 +191,25 @@ public class MainActivity extends Activity {
             cm.setPrimaryClip(ClipData.newPlainText("Courses Shakies", text));
         }
 
+        /* Lire le presse-papiers (import : « Coller la description copiée ? »).
+           Lu sur le thread UI (Android 10+ : seulement quand l'app a le focus) ; "" si vide ou refusé. */
+        @JavascriptInterface
+        public String readClipboard() {
+            java.util.concurrent.FutureTask<String> task = new java.util.concurrent.FutureTask<>(new java.util.concurrent.Callable<String>() {
+                @Override public String call() {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm == null || !cm.hasPrimaryClip()) return "";
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip == null || clip.getItemCount() == 0) return "";
+                    CharSequence t = clip.getItemAt(0).coerceToText(MainActivity.this);
+                    return t == null ? "" : t.toString();
+                }
+            });
+            runOnUiThread(task);
+            try { return task.get(2, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (Exception e) { return ""; }
+        }
+
         @JavascriptInterface
         public String saveText(String name, String text) {
             byte[] data = text.getBytes(StandardCharsets.UTF_8);

@@ -217,3 +217,12 @@
 /* grand écran : un formulaire reste lisible, pas plus large que 720 px */
 body[data-view="create"] main,body[data-view="ckedit"] main,body[data-view="import"] main{max-width:calc(720px + var(--gutter)*2)}
 .ed-peek-btns{margin-top:var(--sp4)}
+
+/* proposition du presse-papiers */
+.ed-clip{margin-top:var(--sp3);background:var(--accent-tint);border-radius:var(--r-card);padding:var(--sp3) var(--sp3) var(--sp2) var(--sp4);animation:ed-in var(--dur-2) var(--ease)}
+.ed-clip-head{display:flex;align-items:center;gap:8px;font-size:var(--fs-md)}
+.ed-clip-head .ic{color:var(--accent);flex:none}
+.ed-clip-prev{margin:var(--sp2) 0 0;padding:8px 12px;border-radius:var(--r-ctl);background:var(--surf);font-size:var(--fs-sm);color:var(--mut);line-height:1.45}
+.ed-clip-prev p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-clip-prev .more{font-size:var(--fs-xs);margin-top:2px}
+.ed-clip-btns{display:flex;justify-content:flex-end;gap:var(--sp2);margin-top:var(--sp2)}

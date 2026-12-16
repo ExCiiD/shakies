@@ -42,25 +42,9 @@ const BASE = {pick:'["tropical"]', ckpick:'["ita-mea-carbonara-28"]',
   week: JSON.stringify({v:2, budget:30, nSh:3, nCk:3, ckx:{}, have:[], cart:[], need:[], extra:[], store:false})};
 
 /* Cas qui échouent aujourd'hui : "clé=variante" -> étape et message observés en v4.3 */
-const KNOWN_FAILURES = {
-  "favs=objet":               "chargement : new Set({}) -> object is not iterable (js/core.js:37)",
-  "favs=nombre":              "chargement : new Set(42) -> not iterable (js/core.js:37)",
-  "custom=chaine":            "chargement : store.get(\"custom\").forEach is not a function (js/shakies.js:646)",
-  "custom=objet":             "chargement : idem (js/shakies.js:646)",
-  "custom=nombre":            "chargement : idem (js/shakies.js:646)",
-  "custom=tableau-dechets":   "chargement : r.custom=true sur null (js/shakies.js:646)",
-  "ckcustom=chaine":          "ckData() : customs.map is not a function (chefskiss.js:157)",
-  "ckcustom=objet":           "ckData() : idem (chefskiss.js:157)",
-  "ckcustom=nombre":          "ckData() : idem (chefskiss.js:157)",
-  "ckcustom=tableau-dechets": "ckData() : r.i.map sur une entrée sans ingrédients (chefskiss.js:160)",
-  "ckcustom=contenu-abime":   "ckData() : r.i.map, plat perso sans i (chefskiss.js:160)",
-  "ckedits=contenu-abime":    "ckData() : r.i.map, plat modifié vide (chefskiss.js:160)",
-  "week=contenu-abime":       "weekLists() : x.id sur extra:[null] (js/shop-model.js:333)",
-  "region=chaine":            "weekText() : REGIONS[state.region].nom, région inconnue (js/shop-model.js:403)",
-  "region=objet":             "weekText() : idem (js/shop-model.js:403)",
-  "region=nombre":            "weekText() : idem (js/shop-model.js:403)",
-  "region=tableau-dechets":   "weekText() : idem (js/shop-model.js:403)",
-};
+// v4.3 : 17 cas plantaient (écran blanc, enregistrement impossible…). Tous corrigés depuis la review :
+// la liste reste vide, et tout cas qui échoue redevient un échec du test.
+const KNOWN_FAILURES = {};
 
 function runCase(key, variant){
   const storage = {...BASE}; delete storage[key];

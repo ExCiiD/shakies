@@ -37,6 +37,8 @@ const REGIONS = {
  metro:     {nom:"France métropolitaine", saison:"nord", mult:{}, over:{}},
  belgique:  {nom:"Belgique", saison:"nord", mult:{[FL]:1.05,[SG]:1.05,[EP]:1.05}, over:{}},
 };
+// région enregistrée inconnue (ancienne version, donnée abîmée) : La Réunion
+if(!REGIONS[state.region]) state.region="reunion";
 const IN_SEASON=.8, OFF_SEASON=1.5;
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 let priceMemo={};

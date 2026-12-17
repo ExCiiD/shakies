@@ -171,3 +171,18 @@
   .hero-pills .season{padding:0 8px}
   .hero-top{margin:0 -6px}
 }
+
+/* ---------- hauteur stable d'une recette à l'autre ----------
+   Le bouton « Un autre » ne doit pas bouger quand on relance : l'image occupe une zone de hauteur fixe,
+   le titre et la description réservent chacun deux lignes (coupées au-delà), les infos tiennent sur une ligne. */
+.hero-art{height:clamp(190px,34vh,280px)}
+.hero .hero-cup{height:100%;width:auto;min-height:0;max-height:100%}
+.hero-photo{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+.hero-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.1em}
+.hero-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.8em}
+.hero-meta{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;max-width:100%}
+@media (min-width:760px){ .hero-art{height:clamp(220px,40vh,340px)} }
+@container (min-width:540px){
+  .hero-art{height:min(56vh,440px)}
+  .hero-photo{width:100%;height:100%}
+}

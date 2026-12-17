@@ -1,6 +1,6 @@
 // Service worker : l'app démarre depuis le cache de sa version (rapide, hors-ligne) ; chaque publication change CACHE,
 // ce qui installe la nouvelle version en arrière-plan puis recharge la page une fois prête.
-const CACHE = "shakies-v21";          // fichiers de l'app : changer à chaque publication
+const CACHE = "shakies-v22";          // fichiers de l'app : changer à chaque publication
 const PHOTOS = "shakies-photos";      // photos : cache à part, gardé d'une version à l'autre
 const PHOTOS_MAX = 900;               // au-delà, on retire les plus anciennes
 const ASSETS = ["./", "./index.html",

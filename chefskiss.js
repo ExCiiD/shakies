@@ -286,11 +286,11 @@ function ckPickRandom(){
 // petites vignettes (≤ 160 px) : photos/s/, 160 px de côté
 // copie intégrée à l'APK (file://) : les photos ne sont pas embarquées, on les prend en ligne
 const PHOTO_BASE = location.protocol==="file:" ? "https://exciid.github.io/shakies/" : "";
-const ckPhoto = (r, w=500) => { if(r.photo) return r.photo; const p=(window.CKP||{})[r.id]; return !p ? null : p.s ? PHOTO_BASE+(w<=160 ? p.s.replace(/^photos\//,"photos/s/").replace(/\.\w+$/,".jpg") : p.s) : p.i.split("?")[0].replace(/\/\d+px-/, `/${w}px-`); };
+const ckPhoto = (r, w=500) => { if(r.photo) return r.photo; if(r.nophoto) return null; const p=(window.CKP||{})[r.id]; return !p ? null : p.s ? PHOTO_BASE+(w<=160 ? p.s.replace(/^photos\//,"photos/s/").replace(/\.\w+$/,".jpg") : p.s) : p.i.split("?")[0].replace(/\/\d+px-/, `/${w}px-`); };
 const ckImg = (r, w) => { const u=ckPhoto(r,w); return u ? `<img class="ph" src="${u}" loading="lazy" alt="">` : ""; };
 function ckCredit(r){
   if(r.photo) return "📷 Ta photo";
-  const p=(window.CKP||{})[r.id]; if(!p) return "";
+  const p=!r.nophoto && (window.CKP||{})[r.id]; if(!p) return "";
   const file="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(p.f);
   return `📷 ${p.g?"Photo d’illustration (plat proche) · ":""}${p.a?esc(p.a)+" · ":""}${p.l?esc(p.l)+" · ":""}<a href="${file}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
 }

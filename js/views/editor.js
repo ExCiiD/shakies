@@ -340,7 +340,7 @@ function ckNewDraft(){ return {n:"", grp:"plat", cu:"Français", di:"Rapide/Faci
 function ckEditRecipe(id){
   const r=ckGet(id); if(!r) return;
   state.ckdraft={id, n:r.n, grp:r.grp, cu:r.cu, di:r.di, p:r.p, c:r.cook, m:COOK_MODES.includes(r.m)?r.m:"Poêle & gril", mr:r.mr===r.m?"":(r.mr||""), op:!!r.op,
-    i:r.i.map(([item,q])=>({item,q})), s:[...r.s], src:r.src||"", photo:r.photo||"", builtin:!r.custom};
+    i:r.i.map(([item,q])=>({item,q})), s:[...r.s], src:r.src||"", photo:r.photo||"", builtin:!r.custom, nophoto:r.nophoto?1:undefined};
   push("ckedit");
 }
 // recette « décorée » pour l'aperçu (mêmes règles que ckData : emoji, couleurs, type d'illustration)
@@ -439,7 +439,7 @@ function ckSaveDraft(){
   const s=d.s.map(cl).filter(Boolean);
   const raw={id:d.id||"ckperso-"+Date.now().toString(36), n:cl(d.n), ty:GRP_TY[d.grp], ca:GRP_CA[d.grp], grpSel:d.grp, cu:d.cu, di:d.di,
     p:+d.p||0, c:+d.c||0, mr:cl(d.mr)||d.m, m:ckFam(d.m), op:/one.?pot/i.test(d.mr)?1:0, i, s:s.length?s:["Voir la vidéo ou ajoute les étapes."],
-    src:cl(d.src)||undefined, photo:d.photo||undefined};
+    src:cl(d.src)||undefined, photo:d.photo||undefined, nophoto:d.nophoto&&!d.photo?1:undefined};
   try{
     if(d.builtin){ const e=store.get("ckedits",{}); e[raw.id]=raw; localStorage.setItem("ckedits",JSON.stringify(e)); }
     else { const c=store.get("ckcustom",[]); const k=c.findIndex(x=>x.id===raw.id); if(k>=0) c[k]=raw; else c.push(raw); localStorage.setItem("ckcustom",JSON.stringify(c)); }
@@ -693,14 +693,16 @@ ACTIONS.impClear = () => { state.imp=impNew(); state.imp.clipChecked=true; impCl
 ACTIONS.impRead = () => impRead();
 ACTIONS.impGo = () => impGo();
 // texte partagé vers l'app depuis TikTok / Instagram / YouTube (APK) : on ouvre l'import et on lit le lien
-window.onSharedText = txt => {
+// partage vers l'app (APK) : on demande d'abord « nouvelle recette » ou « remplacer une recette »
+window.onSharedText = txt => shareChoice(String(txt||""));
+function impFromShare(txt){
   const go2 = () => {
     state.imp=impNew(String(txt||"")); impClip=null; impClipSeen=String(txt||"").trim();
     if(state.view==="import") render(); else push("import");
     impSplit(state.imp); if(state.imp.url && !state.imp.text) impRead();
   };
   edDraft() ? edLeave(go2) : go2();
-};
+}
 
 /* ==================== Import : lecture d'un lien et analyse du texte ==================== */
 function platformOf(url){
@@ -888,3 +890,142 @@ function shakieIngName(x, u){
   if(!fr) return item;
   return `${fr} ${/^[aeiouyhâàéèêîïôœ]/i.test(item) ? "d'" : "de "}${item}`;
 }
+
+/* ==================== Remplacer une recette par celle d'une vidéo ====================
+   Depuis la fiche (menu « … » → Remplacer par une vidéo) ou après un partage vers l'app (« Remplacer une recette »).
+   On lit la description du lien (readLink), on l'analyse (parseRecipeText) et, si une recette s'y trouve,
+   on remplace directement la recette choisie : même identifiant, donc favoris et semaine suivent. Toast « Annuler ».
+   Recette d'origine : enregistrée comme une modification (shedits / ckedits), « Revenir à la recette d'origine » reste possible.
+   Plat remplacé : sa photo d'origine ne correspond plus, on affiche l'illustration (nophoto). */
+let REP=null;
+const repRec = id => R.find(x=>x.id===id) || ckGet(id);
+const repName = r => r ? (r.n ? ckShort(r.n) : r.nom) : "";
+const repUrlOf = s => ((String(s||"").match(/https?:\/\/[^\s"'<>]+/)||[""])[0]).replace(/[).,;!?]+$/,"");
+function repOpen(id, src=""){
+  const r=repRec(id); if(!r) return;
+  const url=repUrlOf(src), rest=String(src||"").replace(url," ").trim();
+  REP={id, src:url, text:rest && parseRecipeText(rest,"").found ? rest : "", busy:false, msg:"", needText:false, manual:false};
+  if(!REP.src){ // lien déjà copié ? (APK : lecture directe ; navigateur : seulement si la permission est déjà donnée)
+    try{ if(impNativeClip()){ const c=String(window.Android.readClipboard()||"").trim(); if(platformOf(repUrlOf(c))) REP.src=repUrlOf(c); } }catch(e){}
+  }
+  openSheet(`<div id="repBox">${repHTML()}</div>`, {title:"Remplacer par une vidéo", label:"Remplacer la recette", cls:"rep-sheet"});
+  if(REP.src || REP.text) { if(src) repRun(); }
+  else if(!REP.src) impReadClip(false).then(t=>{ const u=repUrlOf(t); if(REP && !REP.src && platformOf(u)){ REP.src=u; repDraw(); } });
+}
+function repHTML(){
+  const R0=REP, r=repRec(R0.id);
+  return `<p class="rep-lead">« ${esc(repName(r))} » sera remplacée par la recette de la vidéo. Tu pourras annuler.</p>
+    <label class="rep-field">${icon("link",{size:18})}<input id="repUrl" type="url" inputmode="url" data-input="repUrl" value="${esc(R0.src)}" placeholder="Lien TikTok, YouTube, Instagram…" aria-label="Lien de la vidéo" ${R0.busy?"disabled":""}></label>
+    ${R0.needText?`<label class="ed-imp-desc rep-desc"><span>Description de la vidéo</span>
+      <textarea id="repText" data-input="repText" rows="5" placeholder="Ouvre la vidéo, copie le texte sous la vidéo et colle-le ici…">${esc(R0.text)}</textarea></label>`:""}
+    ${R0.busy?`<div class="ed-imp-busy" role="status"><span class="ed-spin"></span>Lecture de la vidéo…</div>`:""}
+    ${R0.msg?`<div class="warn">${icon("info",{size:18})}<span>${R0.msg}</span></div>`:""}
+    <div class="rep-btns">
+      ${R0.manual?UI.button("Modifier à la main",{act:"repManual",variant:"secondary"}):""}
+      ${UI.button(R0.busy?"Lecture…":"Remplacer",{act:"repGo",variant:"accent",icon:"import",cls:"rep-go",attrs:R0.busy?"disabled":""})}
+    </div>`;
+}
+function repDraw(){ const b=$("#repBox"); if(b && REP) b.innerHTML=repHTML(); }
+async function repRun(){
+  const box=REP; if(!box || box.busy) return;
+  const url=repUrlOf(box.src); let text=box.text.trim(), title="", platform=(url&&platformOf(url))||"";
+  if(!url && !text){ box.msg="Colle le lien de la vidéo."; return repDraw(); }
+  if(url && !text){
+    box.busy=true; box.msg=""; repDraw();
+    const r=await readLink(url); if(REP!==box) return;
+    box.busy=false;
+    if(r.error){ box.msg=r.error; return repDraw(); }
+    platform=r.platform; title=r.title||""; text=r.text||"";
+    if(!text){ box.needText=true; box.manual=true;
+      box.msg = /Instagram|Facebook/.test(platform)
+        ? `${platform} ne laisse aucune appli lire la description. Copie-la sous la vidéo, colle-la ci-dessous, puis touche Remplacer.`
+        : `Impossible de lire la description${hasNativeFetch()?" (vidéo privée ou supprimée ?)":" depuis le navigateur : l'app Android la lit toute seule"}. Colle-la ci-dessous, puis touche Remplacer.`;
+      repDraw(); setTimeout(()=>$("#repText")?.focus(),60); return; }
+  }
+  box.title=title||box.title||"";
+  const p=parseRecipeText(text, box.title);
+  if(!p.found || !p.ing.length){
+    box.needText=true; box.manual=true;
+    box.msg=`<b>Pas de recette dans ${box.text.trim()?"ce texte":"la description de cette vidéo"}.</b> Rien n'a été remplacé. Si la recette n'est que dite dans la vidéo, utilise « Modifier à la main ».`;
+    return repDraw();
+  }
+  repApply(box.id, p, url, platform);
+}
+function repTitle(p, fallback){ return edClean((p.title||"").replace(/\p{Extended_Pictographic}|\uFE0F/gu,"")) || fallback; }
+// shakie : mêmes règles que l'éditeur (analyse des ingrédients => consistance, couleur, emoji, goûts)
+function shReplace(id, p, url, platform){
+  const prev=R.find(x=>x.id===id); if(!prev) return null;
+  const ing=p.ing.map(x=>{ const [q,u]=x.qn?toShakieUnit(x.qn,x.u):[1,""]; const n=edClean(shakieIngName(x,u)).slice(0,60); return [q,u,n,guessLayer(n,u)]; }).filter(x=>x[2]);
+  if(!ing.length) return null;
+  const an=analyse(ing), builtin=!prev.custom;
+  const r={id, nom:repTitle(p,prev.nom).slice(0,40), emoji:an.emoji, c:an.c, t:an.t, tags:an.tags&&an.tags.length?an.tags:["perso"],
+    desc:platform?`Recette trouvée sur ${platform}.`:"Recette importée.", ing,
+    tip:edClean(p.steps.join(" ")).slice(0,160)||"Recette importée : ajuste les quantités à ton goût.", src:url||undefined, custom:!builtin};
+  const before=store.get("shedits",{})[id];
+  if(builtin){ if(!SH_ORIG[id]) SH_ORIG[id]=prev; const e=store.get("shedits",{}); e[id]={...r}; store.set("shedits",e); r.edited=true; }
+  R[R.indexOf(prev)]=r; if(!builtin) saveCustom();
+  delete NEED[id]; ED_NAMES=null;
+  return ()=>{ const k=R.findIndex(x=>x.id===id); if(k>=0) R[k]=prev;
+    if(builtin){ const e=store.get("shedits",{}); if(before) e[id]=before; else delete e[id]; store.set("shedits",e); } else saveCustom();
+    delete NEED[id]; };
+}
+// plat : on garde son type, sa cuisine et ses temps (la vidéo ne les donne pas), on remplace nom, ingrédients, étapes et lien
+function ckReplace(id, p, url, platform){
+  const prev=ckGet(id); if(!prev) return null;
+  const cl=edClean, builtin=!prev.custom;
+  const i=p.ing.map(x=>[cl(x.item).slice(0,80), cl(x.q)||"au goût"]).filter(x=>x[0]);
+  if(!i.length) return null;
+  const s=p.steps.length ? p.steps.map(cl).filter(Boolean) : p.rest ? [cl(p.rest).slice(0,1200)] : ["Voir la vidéo."];
+  const raw={id, n:repTitle(p,prev.n).slice(0,80), ty:prev.ty, ca:prev.ca, grpSel:prev.grp, cu:prev.cu, di:prev.di, p:prev.p, c:prev.cook,
+    mr:prev.mr, m:prev.m, op:prev.op?1:0, i, s, src:url||undefined, nophoto:1};
+  const key=builtin?"ckedits":"ckcustom", before=store.get(key, builtin?{}:[]);
+  try{
+    if(builtin){ const e=store.get("ckedits",{}); e[id]=raw; localStorage.setItem("ckedits",JSON.stringify(e)); }
+    else localStorage.setItem("ckcustom",JSON.stringify(store.get("ckcustom",[]).map(x=>x.id===id?raw:x)));
+  }catch(e){ return null; }
+  CKD=null; ED_CKNAMES=null;
+  return ()=>{ store.set(key,before); CKD=null; };
+}
+function repApply(id, p, url, platform){
+  const undo = isCK(id) ? ckReplace(id,p,url,platform) : shReplace(id,p,url,platform);
+  if(!undo){ REP.msg="Impossible d'enregistrer : la mémoire de l'app est peut-être pleine."; return repDraw(); }
+  REP=null; closeSheet();
+  const show=()=>{ if(state.view==="detail" && state.id===id) keepY(render); else open(id); };
+  show();
+  toast("Recette remplacée",{action:"Annuler",onAction:()=>{ undo(); show(); toast("Recette d'avant remise"); }});
+}
+ACTIONS.repUrl = el => { if(!REP) return; REP.src=el.value; if(REP.msg && !REP.needText){ REP.msg=""; } };
+ACTIONS.repText = el => { if(REP){ REP.text=el.value; edAutogrow(el); } };
+ACTIONS.repGo = () => { const u=$("#repUrl"); if(REP && u) REP.src=u.value; const t=$("#repText"); if(REP && t) REP.text=t.value; repRun(); };
+ACTIONS.repManual = () => { const id=REP?.id; REP=null; closeSheet(); if(id) setTimeout(()=>ACTIONS[isCK(id)?"ckedit":"edit"]({dataset:{id}}), 60); };
+
+/* ---------- après un partage vers l'app : nouvelle recette ou remplacement ? ---------- */
+function shareChoice(txt){
+  const url=repUrlOf(txt);
+  state.shareTxt=txt;
+  openSheet(UI.group(
+      UI.row({title:"Ajouter une nouvelle recette", sub:"Lire la vidéo et l'ajouter à tes recettes", lead:icon("plus"), act:"shareNew", chevron:true})
+    + UI.row({title:"Remplacer une recette", sub:"Choisir la recette à remplacer par celle de la vidéo", lead:icon("import"), act:"sharePick", chevron:true})),
+    {title:url&&platformOf(url)?`Vidéo ${esc(platformOf(url))}`:"Texte partagé", label:"Que faire de ce partage ?", cls:"ed-addsheet"});
+}
+ACTIONS.shareNew = () => { const t=state.shareTxt||""; closeSheet(); setTimeout(()=>impFromShare(t), 60); };
+ACTIONS.sharePick = () => { state.pickQ=""; state.pickU=state.univers; repPickSheet(); };
+// choix de la recette à remplacer : recherche dans l'univers choisi (favoris et semaine d'abord)
+function repPickList(){
+  const chef=state.pickU==="chef", q=(state.pickQ||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const all=chef?ckData():R, norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  let list = q ? all.filter(r=>norm(chef?r.n:r.nom).includes(q))
+    : all.filter(r=>favs.has(r.id) || Week.count(r.id)).concat(all.filter(r=>r.custom||r.edited));
+  list=[...new Set(list)].slice(0,40);
+  if(!list.length) return `<p class="rep-empty">${q?"Aucune recette ne correspond.":"Cherche la recette à remplacer."}</p>`;
+  return UI.group(list.map(r=>UI.row({title:esc(chef?ckShort(r.n):r.nom), lead:`<span class="rep-emo" aria-hidden="true">${esc(r.emoji||"")}</span>`,
+    sub:favs.has(r.id)?"Favori":Week.count(r.id)?"Dans ta semaine":"", act:"repPickDo", id:r.id, chevron:true})).join(""));
+}
+function repPickSheet(){
+  openSheet(`${UI.segmented([["shakies","Shakies"],["chef","Foodies"]], state.pickU, "repPickU", {label:"Univers", cls:"rep-seg"})}
+    <label class="rep-field">${icon("search",{size:18})}<input id="repQ" type="search" data-input="repPickQ" value="${esc(state.pickQ||"")}" placeholder="Nom de la recette…" aria-label="Chercher la recette à remplacer" autocomplete="off"></label>
+    <div id="repList">${repPickList()}</div>`, {title:"Quelle recette remplacer ?", cls:"rep-sheet rep-pick"});
+}
+ACTIONS.repPickU = el => { state.pickU=el.dataset.id; el.parentElement.querySelectorAll("button").forEach(b=>{ const on=b===el; b.classList.toggle("on",on); b.setAttribute("aria-selected",on); }); const l=$("#repList"); if(l) l.innerHTML=repPickList(); };
+ACTIONS.repPickQ = el => { state.pickQ=el.value; const l=$("#repList"); if(l) l.innerHTML=repPickList(); };
+ACTIONS.repPickDo = el => { const id=el.dataset.id, t=state.shareTxt||""; state.shareTxt=null; repOpen(id, t); };

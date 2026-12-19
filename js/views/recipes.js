@@ -15,7 +15,7 @@ RV.isChef = () => state.univers==="chef";
 RV.cap = s => s ? s[0].toUpperCase()+s.slice(1) : s;
 RV.ckName = r => r.n.replace(/\s*\(.*\)/,"");
 // photo « plat proche » (g:1) : on préfère l'assiette illustrée, comme à l'accueil
-RV.near = r => !r.photo && (window.CKP||{})[r.id]?.g===1;
+RV.near = r => !r.photo && !r.nophoto && (window.CKP||{})[r.id]?.g===1;
 
 /* ---------- cartes ---------- */
 RV.favBtn = id => {
@@ -709,6 +709,7 @@ ACTIONS.rcMenu = () => {
   const ck=!!r.n, row=(title,ic,id,extra={})=>UI.row({title, lead:icon(ic), act:"rcMenuDo", id, ...extra});
   openSheet(UI.group(
       row("Modifier","edit","edit",{sub:r.custom?"":"Une copie modifiée remplace l'originale, que tu peux retrouver."})
+    + row("Remplacer par une vidéo","import","replace",{sub:"Colle un lien TikTok, YouTube, Instagram… : la recette est remplacée toute seule."})
     + (r.edited?row("Revenir à la recette d'origine","undo","revert"):"")
     + (r.src?row("Voir la vidéo source","external","src"):"")
     + row("Une autre recette au hasard","dice","random")
@@ -722,6 +723,7 @@ ACTIONS.rcMenuDo = el => {
   if(what==="edit") ACTIONS[ck?"ckedit":"edit"](fake);
   else if(what==="revert") setTimeout(()=>ACTIONS[ck?"ckrevert":"revert"](fake), 50);
   else if(what==="del") setTimeout(()=>ACTIONS[ck?"ckdel":"del"](fake), 50);
+  else if(what==="replace") setTimeout(()=>repOpen(r.id), 60);
   else if(what==="src") RV.openUrl(r.src);
   else if(what==="copy") RV.copy(RV.shareText(r));
   else if(what==="random") ACTIONS.randomFromDetail();

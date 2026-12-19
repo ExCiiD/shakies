@@ -119,7 +119,8 @@ const UI = {
     if(silent){ host.innerHTML=""; host.classList.remove("open","closing"); document.body.classList.remove("sheet-open"); return true; }
     host.classList.remove("open"); host.classList.add("closing");
     document.body.classList.remove("sheet-open");
-    setTimeout(()=>{ host.innerHTML=""; host.classList.remove("closing"); }, matchMedia("(prefers-reduced-motion: reduce)").matches?0:260);
+    // une nouvelle feuille ouverte entre-temps (closeSheet(true) retire « closing ») ne doit pas être effacée
+    setTimeout(()=>{ if(!host.classList.contains("closing")) return; host.innerHTML=""; host.classList.remove("closing"); }, matchMedia("(prefers-reduced-motion: reduce)").matches?0:260);
     s.onClose && s.onClose();
     s.focus && s.focus.focus && document.contains(s.focus) && s.focus.focus({preventScroll:true});
     return true;

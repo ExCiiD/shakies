@@ -3,7 +3,7 @@
    API Semaine, registre d'actions, routeur, rendu, service worker.
    Chargé en premier (scripts classiques, pas de modules : file:// doit marcher).
    ============================================================ */
-const APP_VERSION = "4.5 · 17/12/2026"; // à changer à chaque publication : permet de vérifier que l'app est à jour
+const APP_VERSION = "4.6 · 19/12/2026"; // à changer à chaque publication : permet de vérifier que l'app est à jour
 
 /* ---------- utilitaires ---------- */
 const $ = s => document.querySelector(s);

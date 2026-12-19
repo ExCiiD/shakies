@@ -23,7 +23,7 @@ function discShakie(){
 }
 function discDish(){
   if(!state.ckRandom || !ckGet(state.ckRandom)) ckPickRandom();
-  const r=ckGet(state.ckRandom), p=(window.CKP||{})[r.id]||{};
+  const r=ckGet(state.ckRandom), p=(!r.nophoto && (window.CKP||{})[r.id])||{};
   // photo « plat proche » (g===1) : à l'accueil, on préfère l'assiette illustrée
   const photo = r.photo || (p.g!==1 && ckPhoto(r));
   const credit = r.photo ? "Ta photo" : (p.a||"Wikimedia Commons");
@@ -37,7 +37,7 @@ function discDish(){
       ? `<button class="hero-photo${enter?" enter":""}" data-act="discReroll" aria-label="Un autre plat"><span class="ph-fb" style="background:${ckGrad(r)}">${esc(r.emoji)}</span><img src="${esc(photo)}" alt="${esc(ckShort(r.n))}"><span class="ph-credit">${icon("camera",{size:13})}${esc(credit)}</span></button>`
       : `<button class="cupwrap platewrap hero-cup" data-act="discReroll" aria-label="Un autre plat">${plateSVG(r, enter)}</button>`,
     tapWhat: photo ? "la photo" : "l'assiette", cta:"Cuisiner", other:"Un autre plat",
-    picks:(state.ckPicks||[]).map(ckGet).filter(Boolean).map(q=>{ const g=((window.CKP||{})[q.id]||{}).g===1;
+    picks:(state.ckPicks||[]).map(ckGet).filter(Boolean).map(q=>{ const g=!q.nophoto && ((window.CKP||{})[q.id]||{}).g===1;
       return {id:q.id, name:ckShort(q.n), meta:`${q.cu} · ${ckTime(q.t)}`, bg:ckGrad(q), emoji:q.emoji, img:(q.photo||!g)?ckImg(q,120):""}; }),
   };
 }
@@ -51,7 +51,7 @@ function discView(){
     <article class="hero${enter?" enter":""}" style="--c0:${d.r.c[0]};--c1:${d.r.c[1]}" aria-labelledby="heroTitle">
       <div class="hero-top"><span class="hero-kicker">${icon(chef?"utensils":"sparkles",{size:15})}<span class="hero-kicker-t">${esc(d.kicker)}</span></span><span class="hero-pills">${fetesPill(chef)}${chef?"":seasonPill()}</span></div>
       <div class="hero-body">
-      <div class="hero-art">${d.art(enter)}</div>
+      <div class="hero-art">${d.art(enter)}${hint?`<p class="hero-hint">Touche ${d.tapWhat}${matchMedia("(pointer:coarse)").matches?" ou secoue ton téléphone":""} pour en changer.</p>`:""}</div>
       <div class="hero-info">
         <h1 class="recipe-title hero-title" id="heroTitle">${esc(d.title)}</h1>
         <p class="hero-desc">${esc(d.desc)}</p>
@@ -61,7 +61,7 @@ function discView(){
           ${UI.iconButton("dice",d.other,{act:"discReroll",cls:"iconbtn-lg"})}
           ${discAddBtn(d.id)}
         </div>
-        ${hint?`<p class="hero-hint">Touche ${d.tapWhat}${matchMedia("(pointer:coarse)").matches?" ou secoue ton téléphone":""} pour en changer.</p>`:""}
+
       </div>
       </div>
     </article>
